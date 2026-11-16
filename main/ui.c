@@ -70,7 +70,16 @@ static void refresh(lv_timer_t *timer)
 esp_err_t home_ui_start(void)
 {
 #if CONFIG_HOME_UI
-    if (!bsp_display_start()) return ESP_FAIL;
+    // BSP 1.0.1 defaults to two 160 kB internal DMA draw buffers. RGB
+    // partial flush copies this small PSRAM draw buffer to the panel's
+    // own framebuffer, leaving internal memory available for USB/networking.
+    const bsp_display_cfg_t display_cfg = {
+        .lvgl_port_cfg = ESP_LVGL_PORT_INIT_CONFIG(),
+        .buffer_size = BSP_LCD_H_RES * 40,
+        .double_buffer = false,
+        .flags = {.buff_dma = false, .buff_spiram = true, .sw_rotate = false},
+    };
+    if (!bsp_display_start_with_config(&display_cfg)) return ESP_FAIL;
     if (!bsp_display_lock(3000)) return ESP_ERR_TIMEOUT;
     lv_obj_t *screen = lv_screen_active();
     lv_obj_set_style_bg_color(screen, lv_color_hex(0x101c2e), 0);
@@ -97,7 +106,9 @@ esp_err_t home_ui_start(void)
         return ESP_ERR_NO_MEM;
     }
     bsp_display_unlock();
-    return bsp_display_backlight_on();
+    // This BSP has no software brightness control; that is not an LCD fault.
+    esp_err_t err = bsp_display_backlight_on();
+    return err == ESP_ERR_NOT_SUPPORTED ? ESP_OK : err;
 #else
     return ESP_OK;
 #endif
