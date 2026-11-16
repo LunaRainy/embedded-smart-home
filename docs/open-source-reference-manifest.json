@@ -215,5 +215,13 @@
     "Baseline patterns already implemented are identified as retained/cross-checked, not retroactively claimed to be new source imports.",
     "Any new network diagnostic fields must be validated by current code tests and exact-commit CI."
   ],
-  "integration_review_date": "2026-11-13"
+  "integration_review_date": "2026-11-13",
+  "current_usb_transport": {
+    "updated_date": "2026-11-16",
+    "component": "espressif/usb_host_ch34x_vcp",
+    "version": "2.2.1",
+    "vid_pid": "1A86:7523",
+    "evidence": "ch340g-evidence.json",
+    "note": "Earlier CP210x source/archive checks are retained as historical evidence, not the current driver."
+  }
 }

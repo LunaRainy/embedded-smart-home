@@ -49,5 +49,13 @@
       "byte_match": true
     }
   ],
-  "bh1750_reference_commit": "7a813417274c663226601f390668b9c8e5eec768"
+  "bh1750_reference_commit": "7a813417274c663226601f390668b9c8e5eec768",
+  "current_usb_transport": {
+    "updated_date": "2026-11-16",
+    "component": "espressif/usb_host_ch34x_vcp",
+    "version": "2.2.1",
+    "vid_pid": "1A86:7523",
+    "evidence": "ch340g-evidence.json",
+    "note": "Earlier CP210x source/archive checks are retained as historical evidence, not the current driver."
+  }
 }

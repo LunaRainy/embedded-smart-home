@@ -1,5 +1,15 @@
 # 验证记录 / Validation record
 
+## 2026-11-16 CH340G USB 转 TTL 替换
+
+基于 `136d5fcd23eaa523436c884c3f50785aadffec4f`，改用官方 `usb_host_ch34x_vcp ==2.2.1`，限定 `1A86:7523` / 接口 0，保留 115200/8N1、STM32 协议与接线信号。UART 波特率/格式或 DTR/RTS 设置失败时立即关闭设备、清空 RX 队列并延迟重试，不能先显示已连接。实际发布包、校验和与源码对应见 [CH340G_EVIDENCE](CH340G_EVIDENCE.md)。
+
+本地七套 C 测试通过（包括新增实际 `home_usb.c` + SDK/USB 主机替身测试），8 个 Python 记录工具测试和小程序页面回归通过。USB 替身覆盖固定 PID、115200/8N1、DTR/RTS、收帧时间戳、断开清队列、重连及配置/TX 失败；不模拟枚举或芯片厂商控制请求。依赖锁经官方 Component Manager 校验，其他依赖记录与基线逐项相同。另以 `ASAN_OPTIONS=detect_leaks=0 SANITIZE=1 python tools/test_host.py` 通过 ASan/UBSan；当前沙箱的 ptrace 环境不支持 LeakSanitizer，因此本地未作泄漏检测，CI 仍保持原有完整 sanitizer 配置。
+
+当前执行环境未安装 ESP32-S31 SDK / RISC-V 编译器，本地不宣称固件编译通过。固件的 default/external/simulation/network 四配置、STM32 四阶段及完整 host checks 由此次提交的 [GitHub Actions](https://github.com/xuan511/embedded-smart-home/actions)执行，结果应匹配准确提交 SHA，不沿用下方旧 CP210x 构建结果。
+
+**实物 CH340G VID/PID、3.3V UART 电平、USB 枚举/收发/拔插仍为 NOT RUN。** 请从 [阶段①](ACCEPTANCE.md)重新验收。
+
 ## 2026-11-13 开源对照、联网诊断与从零行动清单
 
 在 `a1300be` 上继续开发。实际对照六个作者仓库的固定文件与许可证，来源/采用的模式/不照搬的引脚和平台见 [OPEN_SOURCE_REFERENCES](OPEN_SOURCE_REFERENCES.md) 和 manifest；保留固定 SDK/BSP 与单一 STM32 构建方式，没有导入第三方项目代码或新运行平台。

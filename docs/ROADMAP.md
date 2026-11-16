@@ -6,7 +6,7 @@ The goal is a simple, wireable, understandable two-board system. Later-stage cod
 
 | 顺序 / Order | 范围 / Scope | 完成依据 / Evidence needed | 真机状态 / Hardware status |
 | --- | --- | --- | --- |
-| ① 最小通信 / Minimum link | USB Host + CP2102N + UART；握手、双向消息、失联 / Handshake, responses, disconnect | 实际枚举身份、握手日志、拔插结果 / Enumeration and link logs | NOT RUN |
+| ① 最小通信 / Minimum link | USB Host + CH340G + UART；握手、双向消息、失联 / Handshake, responses, disconnect | 实际枚举身份、握手日志、拔插结果 / Enumeration and link logs | NOT RUN |
 | ② 测试数据 + LED / Test data + LED | STM32 测试数据明确标记；控制板载 LED 并应答 / Labelled samples, LED, acknowledgement | 显示、命令、LED 实际动作与应答 / Display, physical LED and replies | NOT RUN |
 | ③ 真实传感器 / Real sensors | SHT3x、BH1750，约 1Hz；独立有效性 / Real readings, independent validity | 趋势、断开/恢复和原始数据 / Trends, fault/recovery, raw data | NOT RUN |
 | ④ 实际负载 / Real loads | 灯/低压风扇驱动；手动、自动、滞回 / Drivers, manual, auto, hysteresis | GPIO 返回和实际动作分别记录 / Returned state plus physical observation | NOT RUN |
@@ -19,9 +19,9 @@ Follow [ACCEPTANCE](ACCEPTANCE.md) and [HARDWARE](HARDWARE.md). STM32 `STAGE=1..
 
 ## 当前下一步 / Immediate next step
 
-已知用户有 ST-Link；学习板具体板型、板载 LED 和转串口芯片尚未确认。先确认排针/供电/LED，取得已选 CP2102N 模块，再烧录两板阶段 1，保存一次握手、断开、重连的完整日志。该门槛通过后才烧阶段 2。
+已知用户有 ST-Link；用户已有 CH340G USB 转 TTL 模块；学习板具体板型、板载 LED，以及模块实际 VID/PID/电平尚待实物核对。先确认排针/供电/LED 与现有模块，再烧录两板阶段 1，保存一次握手、断开、重连的完整日志。该门槛通过后才烧阶段 2。
 
-The user has ST-Link; the exact learning board, onboard LED and UART-converter chip remain unidentified. Confirm headers/power/LED, obtain the selected CP2102N module, then flash stage 1 and retain handshake/disconnect/reconnect logs before advancing to stage 2.
+The user has ST-Link; the user also has a CH340G USB-to-TTL module. Confirm the learning-board headers/power/LED and the existing module’s actual VID/PID and UART levels, then flash stage 1 and retain handshake/disconnect/reconnect logs before advancing to stage 2.
 
 ## 连续运行与论文材料 / Running evidence and report material
 

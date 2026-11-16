@@ -465,5 +465,13 @@
       "results": "old entry HTTP 403; fscdn datasheet path HTTP 404",
       "boundary": "Espressif official pinned BH1750 driver is a limited cross-check, not a newly obtained ROHM datasheet"
     }
-  ]
+  ],
+  "current_usb_transport": {
+    "updated_date": "2026-11-16",
+    "component": "espressif/usb_host_ch34x_vcp",
+    "version": "2.2.1",
+    "vid_pid": "1A86:7523",
+    "evidence": "ch340g-evidence.json",
+    "note": "Earlier CP210x source/archive checks are retained as historical evidence, not the current driver."
+  }
 }

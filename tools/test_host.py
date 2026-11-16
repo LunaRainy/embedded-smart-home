@@ -27,6 +27,7 @@ suites = {
     "test_remote": [core, link, remote, "tests/test_remote.c"],
     "test_integration": [core, link, remote, stm, "tests/test_integration.c"],
     "test_gateway": [core, "components/home_gateway/home_gateway.c", str(cjson / "cJSON.c"), "tests/test_gateway.c"],
+    "test_usb": [link, "main/home_usb.c", "tests/test_usb.c"],
 }
 with tempfile.TemporaryDirectory(prefix="home-test-") as work:
     for suite, sources in suites.items():
@@ -42,5 +43,7 @@ with tempfile.TemporaryDirectory(prefix="home-test-") as work:
         ] + [str(root / source) for source in sources] + ["-lm", "-o", str(executable)]
         if os.environ.get("SANITIZE") == "1":
             command[1:1] = ["-fsanitize=address,undefined", "-fno-omit-frame-pointer"]
+        if suite == "test_usb":
+            command[1:1] = ["-I", str(root / "tests/usb_stubs"), "-I", str(root / "main")]
         subprocess.run(command, check=True)
         subprocess.run([str(executable)], check=True)

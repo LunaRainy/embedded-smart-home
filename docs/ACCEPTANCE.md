@@ -6,9 +6,9 @@
 
 ## 准备与记录 / Preparation and evidence
 
-先按 [HARDWARE](HARDWARE.md)确认实际学习板排针、电源和 LED；已有 ST-Link 可用于 SWD，板上 USB 不参与通信或烧录。未确认转串口芯片时按本项目选定的 CP2102N 模块采购/核实，不把任意 USB-TTL 模块直接代入。断电改线，启动时先断开负载电源。
+先按 [HARDWARE](HARDWARE.md)确认实际学习板排针、电源和 LED；已有 ST-Link 可用于 SWD，板上 USB 不参与通信或烧录。用户已有 CH340G USB 转 TTL 模块；核对其实际 `1A86:7523` 身份、排针和 3.3V UART 电平，无须另购 CP2102N。断电改线，启动时先断开负载电源。
 
-Confirm actual headers, board power and LED using [HARDWARE](HARDWARE.md). Use ST-Link/SWD; the STM32 USB socket is not used. Obtain/identify the specified CP2102N module rather than substituting an arbitrary USB-UART module. Rewire with power off and initially disconnect load power.
+Confirm actual headers, board power and LED using [HARDWARE](HARDWARE.md). Use ST-Link/SWD; the STM32 USB socket is not used. Obtain/identify the specified CH340G module rather than substituting an arbitrary USB-UART module. Rewire with power off and initially disconnect load power.
 
 每次记录 / Record each run:
 
@@ -18,7 +18,7 @@ Confirm actual headers, board power and LED using [HARDWARE](HARDWARE.md). Use S
 | 源码提交 / Git commit | NOT RUN |
 | SDK、BSP、编译器 / SDK, BSP, compilers | NOT RUN |
 | STM32 实际板型/芯片、阶段、LED 配置 / Actual board/chip, stage, LED | NOT RUN |
-| CP2102N 模块型号、VID/PID、UART 电平 / Module, VID/PID, UART level | NOT RUN |
+| CH340G 模块型号、VID/PID、UART 电平 / Module, VID/PID, UART level | NOT RUN |
 | 电源电压/电流能力、负载规格 / Supplies and load ratings | NOT RUN |
 | 照片、串口日志、屏幕照片文件名 / Evidence filenames | NOT RUN |
 
@@ -38,7 +38,7 @@ N is a placeholder, not a literal value. PC13 active-low is an unverified defaul
 
 **固件 / Firmware:** Korvo 默认真实 USB，STM32 `-DSTAGE=1`。
 
-**只接 / Connect only:** Korvo 原配 LCD/触摸；Korvo USB-A → CP2102N；TXD→PA10，RXD→PA9，GND 共地；STM32 已确认电源，模块 VCC 不接；ST-Link 按需烧录。暂不接传感器/负载。
+**只接 / Connect only:** Korvo 原配 LCD/触摸；Korvo USB-A → CH340G；TXD→PA10，RXD→PA9，GND 共地；STM32 已确认电源，模块 VCC 不接；ST-Link 按需烧录。暂不接传感器/负载。
 
 **运行 / Run:** 打开 Korvo monitor，复位两板，输入 `home status`，等待握手。拔掉 Korvo USB-A 的模块，观察至少 5 秒，再重插并查看状态。
 
@@ -141,7 +141,7 @@ Verify configuration ACK and successful NVS save before rebooting each board. Th
 | 未保存值 / Unsaved edit | Korvo 不重启时重连继续下发；Korvo 重启恢复已保存值 / Reconnect keeps RAM edit; reboot restores saved | NOT RUN |
 | MANUAL 失联 / Lost link | 手动开负载后拔 USB，STM32 最迟约 5 秒关闭；新会话重握手可提前关闭 / Both OFF by about 5 s, earlier on a fresh handshake | NOT RUN |
 | AUTO 失联 / Lost link | 本地有效传感器规则继续；Korvo 显示断开 / Local rules continue, display disconnected | NOT RUN |
-| 数据过期 / Stale data | 保持 CP2102N 插着，按住 STM32 RESET 至少 6 秒；旧值不再 OK，页面显示过期/断开 / Hold STM32 reset; old values stale/disconnected | NOT RUN |
+| 数据过期 / Stale data | 保持 CH340G 插着，按住 STM32 RESET 至少 6 秒；旧值不再 OK，页面显示过期/断开 / Hold STM32 reset; old values stale/disconnected | NOT RUN |
 | 请求超时 / Request timeout | 无对应 ACK 约 1.5 秒后显示结果未知并重同步，不乐观更新输出 / Unknown result, resynchronize | NOT RUN |
 | 非法阈值 / Invalid thresholds | 输入 `home thresholds 26 28 200 100` 被拒绝，原阈值不变 / Reject inverted thresholds without mutation | NOT RUN |
 | SD 故障 / SD failure | 无卡/写失败报告错误，不格式化；核心运行 / Report without formatting, continue control | NOT RUN |

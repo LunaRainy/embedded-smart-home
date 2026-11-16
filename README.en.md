@@ -14,18 +14,22 @@ A two-board graduation project for **Design and Implementation of a Smart Home E
 | --- | --- |
 | ESP32-S31-Korvo-1 V1.1 | Original LCD/touch, unified requests, console, NVS thresholds, Wi-Fi/MQTT/LAN phone API, optional microSD |
 | STM32F103C8T6 learning board | SHT3x temperature/humidity, BH1750 light, lamp/fan drivers, local automation |
-| Link | Korvo **USB-A Host → specified CP2102N USB-UART module → STM32 USART1**, 115200/8N1 |
+| Link | Korvo **USB-A Host → specified CH340G USB-UART module → STM32 USART1**, 115200/8N1 |
 
 Select **`esp32s31`**. Do not substitute `esp32s3` configuration or pins. The STM32 linker uses the official **64 KB Flash / 20 KB SRAM** limits. This design does not depend on the unidentified STM32 board's USB circuit. LCD, touch and microSD stay connected; no Korvo GPIO extraction or main-board modification is required.
 
 **No physical boards are connected in this development session. Hardware verification has not been performed.** [VALIDATION](docs/VALIDATION.md) records code completion, successful builds, host tests and hardware results separately. A successful build or test-data display is not a physical measurement. Pass each hardware acceptance stage before connecting the next devices.
+
+
+**2026-11-16 bridge update:** The link now uses the existing **CH340G USB-to-TTL module** (`1A86:7523`, interface 0). In the pinned SDK environment, run `idf.py --preview reconfigure build` after updating, then flash Korvo again. STM32 stages and the protocol are unchanged. See [CH340G evidence and wiring](docs/CH340G_EVIDENCE.md).
+
 
 ## Before connecting hardware
 
 Use the [parts, connectors, power and wiring tables](docs/HARDWARE.md) and [official-source audit](docs/HARDWARE_AUDIT.md). Only three groups of information remain essential for safe, correct wiring/flashing:
 
 1. The actual STM32 board schematic or clear identification: accessible 3V3/GND, PA9/PA10, PB6/PB7, PB0/PB1 and SWD headers; onboard LED pin and polarity.
-2. The module's **CP2102N identity, USB VID/PID, UART voltage and header labels**. This implementation does not use CH340 or FT232 drivers. A 3.3V supply pin does not itself prove 3.3V TXD logic.
+2. The module's **CH340G identity, USB VID/PID, UART voltage and header labels**. This implementation uses the CH34x Host driver for 1A86:7523, interface 0; it does not use CP210x or FT232 drivers. A 3.3V supply pin does not itself prove 3.3V TXD logic.
 3. The STM32 board's power input/regulator, lamp/fan rated voltage/current, and whether the drivers guarantee operation with 3.3V control. Avoid simultaneous supplies that can backfeed one another.
 
 Keep the original LCD/touch connected. A FAT microSD is optional. Module TXD connects to STM32 PA10/RX; RXD to PA9/TX; GND is common. Leave module VCC disconnected from STM32 by default and use a confirmed independent board supply. Lamp/fan require driver stages and suitable load power; never supply a load from an MCU GPIO. Follow the complete hardware tables.

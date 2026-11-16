@@ -1,5 +1,7 @@
 # 硬件核查记录 / Hardware audit
 
+**2026-11-16 当前方案更新：用户已有 CH340G USB 转 TTL 模块，当前固件改用 CH34x 2.2.1、`1A86:7523`、接口 0。接线和电平核对见 [HARDWARE](HARDWARE.md)，发布包核查见 [CH340G_EVIDENCE](CH340G_EVIDENCE.md)。以下 CP210x 内容保留为 2026-10-27 历史记录，不作为当前选型或构建结果。**
+
 日期：2026-10-27。基线：仓库提交 `bd7967a`。核查了代码、README、依赖锁和旧验证记录；结合 [官方用户指南](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp32-s31-korvo-1/user_guide.html)、[V1.1 原理图](https://dl.espressif.com/schematics/esp32-s31-korvo-1-schematics.pdf)（视觉检查第 2/3 页）及 BSP/USB 驱动源码。未连接实物板。
 
 ## 原工程实际状态 / Original repository state

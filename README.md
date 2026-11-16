@@ -12,7 +12,7 @@
 | --- | --- |
 | ESP32-S31-Korvo-1 V1.1 | 原配 LCD/触摸、统一操作队列、调试串口、NVS 阈值、Wi-Fi/MQTT/手机接口、可选 microSD |
 | STM32F103C8T6 学习板 | SHT3x 温湿度、BH1750 光照、灯/低压直流风扇开关、自动规则 |
-| 两板连接 | Korvo **USB-A Host → 指定 CP2102N USB 转串口模块 → STM32 USART1**，115200/8N1 |
+| 两板连接 | Korvo **USB-A Host → 指定 CH340G USB 转串口模块 → STM32 USART1**，115200/8N1 |
 
 ESP 目标必须为 **`esp32s31`**，不套用 `esp32s3` 的引脚和配置。STM32 按官方 **64 KB Flash / 20 KB SRAM** 设计。本方案不使用学习板上尚未确认的 USB 接口；不从 Korvo 的 LCD、SD 或其他 GPIO 引出传感器，不改主板。
 
@@ -20,12 +20,16 @@ ESP 目标必须为 **`esp32s31`**，不套用 `esp32s3` 的引脚和配置。ST
 
 Korvo 是**人机操作、参数和显示的上位控制中枢**；STM32 是**采集与执行节点**，按既定需求独立执行本地自动规则。官方能力、固定源码和社区证据见 [支持性与验证溯源](docs/SUPPORT_EVIDENCE.md)。
 
+
+**2026-11-16 串口模块更新：** 已改用你现有的 **CH340G USB 转 TTL**（`1A86:7523`，接口 0），无需另购 CP2102N。更新代码后，在已激活固定 SDK 的工程目录执行 `idf.py --preview reconfigure build` 并重新烧录 Korvo；STM32 阶段和协议不变。接线与发布包核查见 [CH340G_EVIDENCE](docs/CH340G_EVIDENCE.md)。
+
+
 ## 接线前先看
 
 [硬件清单、实际接口、供电与接线表](docs/HARDWARE.md)是接线依据；[硬件核查](docs/HARDWARE_AUDIT.md)区分官方事实和待确认项。仅需集中确认这些影响接线/烧录的信息：
 
 1. STM32 学习板正反面/原理图：3V3、GND、PA9/PA10、PB6/PB7、PB0/PB1、SWD 是否有可插接排针；板载 LED 的 GPIO 和有效电平。不能仅凭“蓝色板”判断。
-2. 转串口模块的**芯片型号、USB VID/PID、UART 电平和排针定义**。本版只实现 CP2102N 路径，不把 CH340、FT232 等当成同一驱动；“3.3V 电源输出”不等于 TXD 一定是 3.3V。
+2. 转串口模块的**芯片型号、USB VID/PID、UART 电平和排针定义**。本版只实现 CH340G 路径，不把 CP210x、FT232 等当成同一驱动；“3.3V 电源输出”不等于 TXD 一定是 3.3V。
 3. STM32 的供电入口与稳压电路，以及灯/风扇额定电压、电流、驱动模块的 3.3V 输入能力。先确认再上电，不同时接入可能互相回灌的电源。
 
 Korvo 原配 LCD/触摸保持连接，可插入 FAT microSD。模块 TXD 接 PA10/RX，RXD 接 PA9/TX，GND 共地；模块 VCC 默认不接 STM32。STM32 使用已确认的独立合适电源。灯和风扇均经驱动级，禁止 GPIO 直接供电。完整信号表见硬件文档。

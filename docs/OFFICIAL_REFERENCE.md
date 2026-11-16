@@ -1,6 +1,6 @@
 # 官方资料与实现对应表 / Official references and implementation
 
-复核日期：**2026-11-12**。本表检查实际源码与原厂资料之间的对应关系，基础版本为 `a2cb09e`；后续修订应同时更新代码、测试和验证记录。它不是任何厂商对整套毕设的认证，也不代表连接过用户实物。
+复核日期：**2026-11-12**；CH340G 条目更新于 **2026-11-16**。本表检查实际源码与原厂资料之间的对应关系，基础版本为 `a2cb09e`；后续修订应同时更新代码、测试和验证记录。它不是任何厂商对整套毕设的认证，也不代表连接过用户实物。
 
 “严格参考官方资料”在本项目中的具体要求是：硬件接口和寄存器以器件/开发板原厂手册、原理图为依据；SDK 使用固定版本的官方接口；应用协议、自动规则和界面行为由工程明确设计并测试；资料未取得或板型未确认的部分保留为未知。不能把乐鑫文档当成 STM32、学习板 PCB 或传感器的原厂证明。
 
@@ -16,10 +16,10 @@
 | 功能 / 实现文件 | 官方来源与定位 | 已核对结论 | 本工程的选择 | 仍需验证 |
 | --- | --- | --- | --- | --- |
 | Korvo 实际接口；`main/home_usb.c` | [S31 Korvo V1.1 用户指南](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp32-s31-korvo-1/user_guide.html)，Description of Components；[V1.1 原理图](https://dl.espressif.com/schematics/esp32-s31-korvo-1-schematics.pdf)，印刷页 2/3 | J2 为 USB-A Host；UART 与 Power Type-C 用途不同；原配显示/SD 有独立板内连接 | USB-A 插指定桥模块，保留 LCD/触摸/SD，不抽取 GPIO，不修改主板 | 实物板版本、数据线、供电与并行运行 |
-| S31 Host 与 CP210x；`main/home_usb.c` | [固定 IDF CDC Host 示例](https://github.com/espressif/esp-idf/tree/d35ea023029363d97c42565f85e0db23486f26b2/examples/peripherals/usb/host/cdc)；[S31 HAL](https://github.com/espressif/esp-idf/blob/d35ea023029363d97c42565f85e0db23486f26b2/components/esp_hal_usb/esp32s31/usb_dwc_periph.c)；[CP210x 2.2.0 源码](https://github.com/espressif/esp-usb/blob/ebfa6f84ee7c7c070dcc244c79573eeab228298e/host/class/cdc/usb_host_cp210x_vcp/include/usb/vcp_cp210x.h) | 官方 S31 Host 示例及专用 CP210x API 可用于该通路；不是 S3 GPIO19/20 接法 | 只实现 `10C4:EA60` 单口、接口 0、115200/8N1 | USB 枚举、双向流量、热插拔均未实测 |
+| S31 Host 与 CH340G；`main/home_usb.c` | [固定 IDF CDC Host 示例](https://github.com/espressif/esp-idf/tree/d35ea023029363d97c42565f85e0db23486f26b2/examples/peripherals/usb/host/cdc)；[S31 HAL](https://github.com/espressif/esp-idf/blob/d35ea023029363d97c42565f85e0db23486f26b2/components/esp_hal_usb/esp32s31/usb_dwc_periph.c)；[CH34x 2.2.1 源码](https://github.com/espressif/esp-usb/blob/1a7c5aa53c24f927cded80a9ea9a5f6a051dabcc/host/class/cdc/usb_host_ch34x_vcp/include/usb/vcp_ch34x.h) | 官方 S31 Host 示例及专用 CH340G API 可用于该通路；不是 S3 GPIO19/20 接法 | 只实现 `1A86:7523` 单口、接口 0、115200/8N1 | USB 枚举、双向流量、热插拔均未实测 |
 | Host 供电和 LCD/SD；`main/home_service.c`、`main/ui.c` | [BSP 1.0.1 USB](https://github.com/espressif/esp-bsp/blob/6db6acb86a7dd56d17bf42093d2119dd9b0c14f5/bsp/esp32_s31_korvo_1/src/bsp_usb.c)、同提交 `bsp_display.c`/`bsp_storage.c` | BSP 提供 Host、LCD/触摸、SD 接口；该 USB 实现未使用 power mode/limit 参数 | 不据参数声称软件限流或 VBUS 开关已实现，灯/风扇独立供电 | 原配屏、触摸和 SD 在 USB/联网期间运行 |
-| USB 桥电气条件；`docs/HARDWARE.md` | [Silicon Labs CP2102N Data Sheet Rev.1.5](https://www.silabs.com/documents/public/data-sheets/cp2102n-datasheet.pdf)，§1、§2、§3.1.7、§4.1/4.2/4.5 | 芯片为 USB Full-Speed UART 桥；身份可定制；UART 逻辑受电气配置影响 | 选默认身份、3.3V TTL 模块；TX/RX 交叉并共地，VCC 不接 STM32 | 用户所持模块芯片、VID/PID、TXD 电平和排针顺序 |
-| Hub 限制；`main/home_usb.c` | [S31 USB Host 指南](https://docs.espressif.com/projects/esp-usb/en/latest/esp32s31/usb_host.html#features-limitations)，Features & Limitations | 必须考虑 HS Host 经 Hub 连接 FS/LS 设备的 Transaction Translator 限制 | CP210x 直接插 Korvo USB-A，不加入 Hub | 当前选定连接仍需实物枚举 |
+| USB 桥电气条件；`docs/HARDWARE.md` | [WCH CH340 产品与官方资料入口](https://www.wch.cn/products/CH340.html)、[CH340DS1 手册](https://www.wch.cn/downloads/CH340DS1_PDF.html)；[CH34x 2.2.1 发布包](https://components.espressif.com/components/espressif/usb_host_ch34x_vcp/versions/2.2.1) | CH340G 是 USB-UART 桥；芯片供电与模块排针输出不能混同；Host 驱动处理厂商请求 | 固定 `1A86:7523`、接口 0；仅 TX/RX/GND，VCC 不接；确认 3.3V UART 或使用电平转换 | 用户模块实际 VID/PID、TXD 电平、RXD 输入门限与排针顺序 |
+| Hub 限制；`main/home_usb.c` | [S31 USB Host 指南](https://docs.espressif.com/projects/esp-usb/en/latest/esp32s31/usb_host.html#features-limitations)，Features & Limitations | 必须考虑 HS Host 经 Hub 连接 FS/LS 设备的 Transaction Translator 限制 | CH340G 直接插 Korvo USB-A，不加入 Hub | 当前选定连接仍需实物枚举 |
 
 更完整的已固定 USB/BSP 版本映射、遗留 GPIO 宏纠正和社区材料取舍见 [SUPPORT_EVIDENCE](SUPPORT_EVIDENCE.md)。社区问题报告只能辅助定位，未经厂商核实的机器人回复或其它芯片经验不作为硬件事实。
 

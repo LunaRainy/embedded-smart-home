@@ -5,7 +5,7 @@
 #if !CONFIG_HOME_SIMULATION
 #include "bsp/esp-bsp.h"
 #include "usb/cdc_acm_host.h"
-#include "usb/vcp_cp210x.h"
+#include "usb/vcp_ch34x.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "esp_log.h"
@@ -84,15 +84,22 @@ bool home_usb_poll(hl_message_t *message, bool *attached, uint32_t *received_ms)
             .connection_timeout_ms = 100, .out_buffer_size = 256, .in_buffer_size = 256,
             .event_cb = event, .data_cb = rx
         };
-        esp_err_t err = cp210x_vcp_open(CP210X_PID, 0, &cfg, &device);
+        // CH340G modules normally use 1A86:7523. CH340_PID is 0x7522
+        // in the pinned driver, so select CH340_PID_1 explicitly.
+        esp_err_t err = ch34x_vcp_open(CH340_PID_1, 0, &cfg, &device);
         if (err == ESP_OK) {
             const cdc_acm_line_coding_t coding = {
                 .dwDTERate = 115200, .bCharFormat = 0, .bParityType = 0, .bDataBits = 8
             };
             err = cdc_acm_host_line_coding_set(device, &coding);
             if (err == ESP_OK) err = cdc_acm_host_set_control_line_state(device, false, false);
-            if (err != ESP_OK) fail_link();
-            else ESP_LOGI("home_usb", "CP210x 10C4:EA60 opened, 115200 8N1; awaiting STM32");
+            if (err != ESP_OK) {
+                // An enumerated adapter is not usable until UART setup succeeds.
+                cdc_acm_host_close(device);
+                device = NULL;
+                xQueueReset(received);
+                ESP_LOGW("home_usb", "CH340G UART setup failed: %s; will retry", esp_err_to_name(err));
+            } else ESP_LOGI("home_usb", "CH340G 1A86:7523 opened, 115200 8N1; awaiting STM32");
         } else device = NULL;
         next_open = now + 1000;
     }

@@ -7,7 +7,7 @@ CI 另有 `network` 编译配置，启用 LCD/USB/SD/Wi-Fi/MQTT 的完整链接�
 ## 数据流与边界
 
 ```text
-SHT31-DIS / BH1750 -> STM32 -> USART1 -> CP2102N -> Korvo USB-A Host
+SHT31-DIS / BH1750 -> STM32 -> USART1 -> CH340G -> Korvo USB-A Host
                         |                           |
                PB0/PB1 -> MOSFET -> 灯/风扇        LCD/触摸、NVS、可选 SD
                                                     |
@@ -18,7 +18,7 @@ SHT31-DIS / BH1750 -> STM32 -> USART1 -> CP2102N -> Korvo USB-A Host
 
 Korvo 是统一操作与显示中枢；所有本地/手机控制经过同一个队列和 USB 会话。STM32 负责采集、GPIO 输出和自动滞回，断网不影响本地自动规则。手机不直接连接 STM32，也不必安装 MQTT 库。MQTT 只上传状态；小程序使用 Korvo 的带令牌 HTTP 接口，这样无需另外部署后端或 MQTT WebSocket 服务。
 
-**“STM32 通过 USB 连接”在本项目中明确指 USB-A → CP2102/CP2102N → UART 转接链路，并非使用 STM32 学习板的 USB 插座。** 只支持默认 `10C4:EA60` 单口、接口 0 的 CP210x，UART 为 3.3V。完整模块清单、实际连接器和供电见 [HARDWARE](HARDWARE.md)。不加 Hub、不占 Korvo 的 LCD/SD 引脚。
+**“STM32 通过 USB 连接”在本项目中明确指 USB-A → CH340G → UART 转接链路，并非使用 STM32 学习板的 USB 插座。** 只支持默认 `1A86:7523` 单口、接口 0 的 CH340G，UART 为 3.3V。完整模块清单、实际连接器和供电见 [HARDWARE](HARDWARE.md)。不加 Hub、不占 Korvo 的 LCD/SD 引脚。
 
 手机和 Korvo 必须在同一网段，连接普通路由器 Wi-Fi；关闭该网络的 AP/客户端隔离。IP 从 LCD 或串口 `net status` 查看。官方允许同网段非本机 IP 的 HTTP 连接，见 [微信网络文档](https://developers.weixin.qq.com/miniprogram/dev/framework/ability/network.html)、[局域网通信](https://developers.weixin.qq.com/miniprogram/dev/framework/ability/mDNS.html)。本项目手动输入 IP，不依赖 mDNS。**电脑开发者工具模拟器可用不代表手机预览可用**，应在手机上按下表实测；局域网权限被系统拒绝时需在系统设置允许。
 
@@ -73,7 +73,7 @@ idf.py --preview build
 idf.py --preview -p COM5 flash monitor
 ```
 
-COM5 替换成 Korvo **UART Type-C** 的端口；USB-A 留给 CP2102N。启动日志和 LCD 应显示取得的 IP；`net status` 显示 Wi-Fi/API/MQTT 状态，不输出密码/令牌。SSID 非空但令牌不合规时网络拒绝启动并报错。`home test wifi` 在网络启用后会拒绝扫描自检，避免停止正在工作的 Wi-Fi。
+COM5 替换成 Korvo **UART Type-C** 的端口；USB-A 留给 CH340G。启动日志和 LCD 应显示取得的 IP；`net status` 显示 Wi-Fi/API/MQTT 状态，不输出密码/令牌。SSID 非空但令牌不合规时网络拒绝启动并报错。`home test wifi` 在网络启用后会拒绝扫描自检，避免停止正在工作的 Wi-Fi。
 
 ### 按新诊断提示逐层检查
 
@@ -170,7 +170,7 @@ npm test --prefix tools/network-test
 
 ## English quick start
 
-Keep the pinned S31 SDK/BSP and the selected **Korvo USB-A → CP2102N → STM32 USART1** link. Wire SHT31/BH1750 to PB6/PB7 and active-high MOSFET inputs to PB0/PB1 using [HARDWARE](HARDWARE.md). Complete the staged hardware acceptance before adding networking.
+Keep the pinned S31 SDK/BSP and the selected **Korvo USB-A → CH340G → STM32 USART1** link. Wire SHT31/BH1750 to PB6/PB7 and active-high MOSFET inputs to PB0/PB1 using [HARDWARE](HARDWARE.md). Complete the staged hardware acceptance before adding networking.
 
 Install the official Windows Mosquitto distribution, create `network/passwd` interactively with `mosquitto_passwd -c network/passwd home`, copy/edit the example configuration, and run `mosquitto -c network/mosquitto.conf -v`. Use the PC's LAN IPv4 address in Korvo, not localhost. In `idf.py --preview menuconfig`, open Smart Home → Network and set Wi-Fi credentials, a 16–64 character API token, a unique device ID, `mqtt://<PC-IP>:1883`, and the MQTT credentials. Build/flash using the main README. An empty SSID leaves local LCD/USB operation available without networking.
 

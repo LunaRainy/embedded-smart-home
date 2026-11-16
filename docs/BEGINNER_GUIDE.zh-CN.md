@@ -17,7 +17,7 @@
                              │
                      Korvo USB-A Host
                              │ USB 数据线或直接插入
-                      CP2102 / CP2102N
+                      CH340G
                          TXD RXD GND
                              │ 3.3V 串口三线
                        STM32F103C8T6
@@ -55,7 +55,7 @@ Korvo 是操作、参数和显示中枢；STM32 是采集与执行节点。自�
 | 1 | Korvo V1.1 + 原配 LCD/触摸 | 不改主板，不拆 LCD，不从 SD 卡槽引线 |
 | 1 | STM32F103C8T6 学习板 | 已确认供电入口；有 PA9/PA10、PB0/PB1/PB6/PB7、SWD、3V3/GND 可插接排针 |
 | 1 | ST-Link | 已有；查清探针引脚定义，准备 SWD 线 |
-| 1 | CP2102 或 CP2102N 单口模块 | `VID:PID=10C4:EA60`，3.3V TTL，带 TXD/RXD/GND；不是 RS232，也不是 CH340 |
+| 1 | CH340G 单口模块 | `VID:PID=1A86:7523`，3.3V TTL，带 TXD/RXD/GND；不是 RS232；须核对 3.3V 串口电平 |
 | 1 | SHT31-DIS 模块 | 3.3V I2C，地址 0x44，已焊排针或自带线缆 |
 | 1 | BH1750 模块 | 3.3V I2C，地址 0x23，上拉接 3.3V |
 | 2 | 高有效 MOSFET 驱动模块 | 接线参考 Adafruit PID 5648 与三芯 JST-PH 转杜邦线；替代品先查实际电路 |
@@ -71,14 +71,14 @@ Korvo 是操作、参数和显示中枢；STM32 是采集与执行节点。自�
 
 STM32 的 64KB Flash、20KB SRAM、引脚功能和 SWD 依据 [ST 数据表 DS5319](https://www.st.com/resource/en/datasheet/stm32f103c8.pdf) 与 [RM0008](https://www.st.com/resource/en/reference_manual/cd00171190.pdf)。这些手册不包含普通第三方学习板的 USB/LED/稳压器接线。探针也须按它自己的官方说明接线，不能用另一款 ST-Link 的排针图替代。
 
-### 2.1 在电脑上检查 CP210x
+### 2.1 在电脑上检查 CH340G
 
 先不要接 STM32 的信号线，把模块单独插到电脑上；它此时不能同时插 Korvo。
 
 1. 右键开始菜单 → 设备管理器 → 展开“端口（COM 和 LPT）”。
 2. 拔插模块，找出消失/出现的端口，记下 COM 号。
-3. 右键该设备 → 属性 → 详细信息 → 属性选“硬件 Id”，查找 `VID_10C4&PID_EA60`。
-4. 没有正确识别时，从 [Silicon Labs 官方 VCP 驱动页](https://www.silabs.com/software-and-tools/usb-to-uart-bridge-vcp-drivers)安装与你的 Windows 匹配的 CP210x 驱动，再检查。若实际是 CH340，应按另一种器件处理；本工程没有实现它的 Korvo Host 驱动。
+3. 右键该设备 → 属性 → 详细信息 → 属性选“硬件 Id”，查找 `VID_1A86&PID_7523`。
+4. 没有正确识别时，从 [WCH 官方 CH341SER 驱动页](https://www.wch.cn/downloads/CH341SER_EXE.html)安装支持 CH340G 的 Windows 驱动，再检查。此驱动只用于电脑识别模块；Korvo 固件使用 Espressif CH34x Host 驱动，不安装 Windows 驱动。
 
 **通过条件**：型号、VID/PID、电平和排针均有依据。电脑能出现 COM 口只证明电脑端驱动识别了模块，仍不能证明 Korvo→模块→STM32 已通信。记录硬件 ID 和电平核对结果后，从电脑拔下模块，留待第 7 节接 Korvo。
 
@@ -193,9 +193,9 @@ Set-Location C:\esp\embedded-smart-home
 
 ### 5.1 当前只连接 Korvo
 
-保留原配 LCD/触摸。Korvo UART Type-C 用数据线接电脑；Power Type-C 用合适 5V 电源供电，打开板上电源开关。暂时不插 CP210x，不接外部负载，不运行音频自检。两 Type-C 与 USB-A 的用途以[官方接口表及供电说明](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp32-s31-korvo-1/user_guide.html#description-of-components)为准；风扇/灯不从 Host 口取电。
+保留原配 LCD/触摸。Korvo UART Type-C 用数据线接电脑；Power Type-C 用合适 5V 电源供电，打开板上电源开关。暂时不插 CH340G，不接外部负载，不运行音频自检。两 Type-C 与 USB-A 的用途以[官方接口表及供电说明](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp32-s31-korvo-1/user_guide.html#description-of-components)为准；风扇/灯不从 Host 口取电。
 
-在设备管理器“端口（COM 和 LPT）”通过拔插 **Korvo UART 数据线**识别其 COM 号。它与刚才插电脑检查的独立 CP210x 模块是两个设备，不能混用端口号。
+在设备管理器“端口（COM 和 LPT）”通过拔插 **Korvo UART 数据线**识别其 COM 号。它与刚才插电脑检查的独立 CH340G 模块是两个设备，不能混用端口号。
 
 ### 5.2 编译
 
@@ -279,16 +279,16 @@ STM32_Programmer_CLI -c port=SWD -w stm32/build-stage1/home_stm32.elf -v -rst
 
 ## 7. 阶段 1：只验证两板通信
 
-断电，先从电脑拔下独立 CP210x，再按这张表连接。排针名称是 MCU 信号，不是学习板排针“第几个孔”。
+断电，先从电脑拔下独立 CH340G，再按这张表连接。排针名称是 MCU 信号，不是学习板排针“第几个孔”。
 
-| CP210x | STM32 | 为什么 |
+| CH340G | STM32 | 为什么 |
 | --- | --- | --- |
 | TXD | PA10 / USART1_RX | 模块发 → STM32 收 |
 | RXD | PA9 / USART1_TX | STM32 发 → 模块收 |
 | GND | GND | 信号参考共地 |
 | VCC / 5V / 3V3 / DTR / RTS | **不接** | 本方案只用 UART 三线，不从模块给 STM32 供电 |
 
-将模块直接插入 Korvo 的 **USB-A Host** 或使用正常 USB 数据线连接，不加 Hub。STM32 按自己的已核实入口供电，Korvo 保持第 5 节固件和供电方式。**这就是本项目的 USB 双板链路，STM32 学习板的 USB 插座不参与数据通信。** Host 用法依据[固定 SDK CDC Host 官方示例](https://github.com/espressif/esp-idf/tree/d35ea023029363d97c42565f85e0db23486f26b2/examples/peripherals/usb/host/cdc)和[选定 CP210x 驱动](https://components.espressif.com/components/espressif/usb_host_cp210x_vcp/versions/2.2.0/readme)，本板接口依据见 [SUPPORT_EVIDENCE](SUPPORT_EVIDENCE.md)。
+将模块直接插入 Korvo 的 **USB-A Host** 或使用正常 USB 数据线连接，不加 Hub。STM32 按自己的已核实入口供电，Korvo 保持第 5 节固件和供电方式。**这就是本项目的 USB 双板链路，STM32 学习板的 USB 插座不参与数据通信。** Host 用法依据[固定 SDK CDC Host 官方示例](https://github.com/espressif/esp-idf/tree/d35ea023029363d97c42565f85e0db23486f26b2/examples/peripherals/usb/host/cdc)和[选定 CH340G 驱动](https://components.espressif.com/components/espressif/usb_host_ch34x_vcp/versions/2.2.1/readme)，本板接口依据见 [SUPPORT_EVIDENCE](SUPPORT_EVIDENCE.md)。
 
 上电，在 Korvo monitor 里运行：
 
@@ -298,12 +298,12 @@ home status
 
 **应看到两层结果**：
 
-- USB 层：日志 `CP210x 10C4:EA60 opened, 115200 8N1; awaiting STM32` 表示模块打开了，尚不等于 STM32 已握手。
+- USB 层：日志 `CH340G 1A86:7523 opened, 115200 8N1; awaiting STM32` 表示模块打开了，尚不等于 STM32 已握手。
 - 应用层：稍后 `stage=1`、`online=1`、`synced=1`，表示 HELLO/READY、配置和状态链路已建立。阶段 1 无采样，所以环境读数无效/过期是正常现象。
 
 两端协议配置为 115200/8N1。STM32 当前使用 HSI 8MHz，整数分频的计算波特率约 115942（约 +0.64%，另有 HSI 本身的误差和温漂）；不能仅凭编译通过就保证整条实物 UART 链路在所有条件下可靠，连续运行时要记录通信错误与重连。
 
-然后拔下 Korvo 的 CP210x USB，观察断开，再重新插回并等参数重新同步。**通过条件**是能连接、双向握手/应答、断开与重连，不是只有一个“USB 打开”日志。
+然后拔下 Korvo 的 CH340G USB，观察断开，再重新插回并等参数重新同步。**通过条件**是能连接、双向握手/应答、断开与重连，不是只有一个“USB 打开”日志。
 
 **先查什么**：没有打开日志→是否选定芯片与 VID/PID、线缆、USB-A/供电；已打开但不 online→STM32 供电/固件是否运行、TX/RX 是否交叉、共地、电平；重复断开→先看供电与接触，再保存完整日志排查。
 
@@ -436,7 +436,7 @@ home status
 
 | 实验 | 操作 | 应看到 |
 | --- | --- | --- |
-| 手动失联 | 手动开负载，拔 Korvo 的 CP210x USB | STM32 约 5 秒内关演示负载；新会话握手可更早关；Korvo 显示断开 |
+| 手动失联 | 手动开负载，拔 Korvo 的 CH340G USB | STM32 约 5 秒内关演示负载；新会话握手可更早关；Korvo 显示断开 |
 | 自动失联 | AUTO 条件有效时拔同一 USB | STM32 本地有效传感器规则继续；Korvo 不把旧读数显示正常 |
 | 数据过期 | 保持模块插 Korvo，按住 STM32 RESET ≥6秒 | Korvo 断线/过期，旧读数不显示 OK；没有模拟回退 |
 | 传感器故障 | 按第 9 节断电后分别断开模块再启动 | 对应通道故障；AUTO 下对应输出关闭，另一规则独立工作 |

@@ -9,7 +9,7 @@ This is a wiring design checked against primary sources, not a physical validati
 ```text
 PC --USB data--> Korvo UART Type-C  (flash + console)
 5V supply ----> Korvo Power Type-C
-Korvo USB-A Host --USB data--> CP2102/CP2102N module
+Korvo USB-A Host --USB data--> CH340G module
                                   TXD --> STM32 PA10 / USART1_RX
                                   RXD <-- STM32 PA9  / USART1_TX
                                   GND --- STM32 GND
@@ -18,9 +18,13 @@ STM32 PB6/PB7 ---> SHT3x-DIS + BH1750
 STM32 PB0/PB1 ---> two MOSFET driver inputs ---> 5V light / 5V fan
 ```
 
-**只实现 CP2102/CP2102N USB 转 3.3V TTL UART 这一种。** 固定单口 `VID:PID = 10C4:EA60`、接口 0；不把 CH340、FT232、PL2303 或定制 VID/PID 当成兼容设备。Korvo 使用 Espressif 的 `usb_host_cp210x_vcp` 驱动，通过 `cdc_acm_host` 收发 UART 字节。USB 插入/枚举成功并不代表 STM32 已握手；协议心跳仍须正常。
+**只实现 CH340G USB 转 3.3V TTL UART 这一种。** 固定单口 `VID:PID = 1A86:7523`、接口 0；不把 CP210x、FT232、PL2303 或定制 VID/PID 当成兼容设备。Korvo 使用 Espressif 的 `usb_host_ch34x_vcp` 驱动，通过 `cdc_acm_host` 收发 UART 字节。USB 插入/枚举成功并不代表 STM32 已握手；协议心跳仍须正常。
 
-The only implemented transport is a single-port CP2102/CP2102N USB-to-UART adapter with **3.3V TTL logic**, default VID/PID 10C4:EA60, interface 0. Other bridge families need different drivers and are outside this build.
+The only implemented transport is a single-port CH340G USB-to-UART adapter with **3.3V TTL logic**, default VID/PID 1A86:7523, interface 0. Other bridge families need different drivers and are outside this build.
+
+**CH340G 模块的电平必须单独核对。** 芯片支持 5V/3.3V 工作不代表成品模块的 UART 一定是 3.3V；有些模块的 3.3V/5V 跳帽只选择 VCC 输出。确认 TXD 空闲高电平约为 3.3V，并确认模块 RXD 能识别 STM32 的 3.3V 输出，再接 PA9/PA10；否则使用适合 UART 的电平转换。不要仅移动跳帽或根据外观认定兼容，也不要直接给未知模块的 3V3 引脚反向供电。VCC、DTR、RTS 均不接 STM32。
+
+驱动固定为 `espressif/usb_host_ch34x_vcp ==2.2.1`，包含 DTR/RTS 极性修正。`main/home_usb.c` 使用 `ch34x_vcp_open(CH340_PID_1, 0, ...)`；该发布版的 `CH340_PID` 是 `0x7522`，`CH340_PID_1` 才是本工程选择的 `0x7523`。不自动探测 CH341 或定制身份。
 
 相比 STM32 原生 USB CDC，这条路径不依赖学习板 USB 插座是否接 PA11/PA12、D+ 上拉电路、外部晶振及 48MHz USB 时钟条件。STM32 使用内部 HSI 8MHz 和普通 USART，不需要 USB 栈。板上 USB 插座可否供电仍须核实，不能据此推断有数据通信。
 
@@ -34,7 +38,7 @@ This choice avoids unknown USB socket routing, pull-up circuitry and USB clock r
 | --- | --- |
 | UART Type-C，原理图 J1 | PC 数据线，烧录、115200 串口调试 / PC data cable for flashing and console |
 | Power Type-C，J5 | 5V 电源，只供电 / Power only |
-| USB-A Host，J2 | 插 CP2102/CP2102N 模块或其 USB 数据线 / Selected bridge only |
+| USB-A Host，J2 | 插 CH340G 模块或其 USB 数据线 / Selected bridge only |
 | LCD 连接器 J14 | 保持原配屏连接 / Keep original LCD connected |
 | microSD 槽 J7 | 保持 SD 功能；不从卡槽取 GPIO / Keep SD; no GPIO breakout |
 
@@ -46,7 +50,7 @@ Host 供电经过 U14 TPS2051C，官方标称最大 500mA；EN 在板上被拉�
 
 The host port has a hardware current limiter. The BSP power arguments are unused on this board; software start/stop is not a verified power switch. Power the loads separately.
 
-**本版 CP210x 直接插 Korvo USB-A，不经 USB Hub。** S31 Host 的 HS/FS/LS 与 Hub Transaction Translator 限制见[官方 Host 文档](https://docs.espressif.com/projects/esp-usb/en/latest/esp32s31/usb_host.html#features-limitations)。
+**本版 CH340G 直接插 Korvo USB-A，不经 USB Hub。** S31 Host 的 HS/FS/LS 与 Hub Transaction Translator 限制见[官方 Host 文档](https://docs.espressif.com/projects/esp-usb/en/latest/esp32s31/usb_host.html#features-limitations)。
 
 ## 最小模块清单 / Minimum parts
 
@@ -54,7 +58,7 @@ The host port has a hardware current limiter. The BSP power arguments are unused
 | --- | --- | --- |
 | 1 | ESP32-S31-Korvo-1 V1.1 | 原配 LCD/触摸；可选 FAT microSD |
 | 1 | STM32F103C8T6 学习板 | 引出 PA9/10、PB0/1/6/7、PA13/14、3V3/GND；64KB Flash、20KB SRAM |
-| 1 | 单口 CP2102 或 CP2102N USB-UART | 3.3V TTL；10C4:EA60；带 TXD/RXD/GND 排针；不买 RS232 电平模块 |
+| 1 | 单口 CH340G USB-UART | 3.3V TTL；1A86:7523；带 TXD/RXD/GND 排针；不买 RS232 电平模块 |
 | 1 | ST-Link + 对应杜邦线 | 用 SWD 烧录；目标电压检测/供电脚必须分清 |
 | 1 | SHT30/31/35-**DIS** 模块 | 3.3V 工作、I2C；优先 SHT31-DIS；默认 0x44 |
 | 1 | BH1750 模块 | 3.3V 供电与 I2C 上拉；默认 0x23 |
@@ -74,9 +78,9 @@ The specified MOSFET module provides a clear solderless reference. Substitute mo
 
 | STM32 信号 / Signal | C8T6 LQFP48 脚 / Pin | 连接 / Connect to | 方向 / Direction |
 | --- | --- | --- | --- |
-| PA9 / USART1_TX | 30 | CP210x RXD | STM32 → 模块 |
-| PA10 / USART1_RX | 31 | CP210x TXD | 模块 → STM32 |
-| GND | VSS | CP210x GND | 共地 / Common ground |
+| PA9 / USART1_TX | 30 | CH340G RXD | STM32 → 模块 |
+| PA10 / USART1_RX | 31 | CH340G TXD | 模块 → STM32 |
+| GND | VSS | CH340G GND | 共地 / Common ground |
 | PB6 | 42 | 两传感器 SCL | 软件 I2C 开漏时钟 / Open-drain clock |
 | PB7 | 43 | 两传感器 SDA | 软件 I2C 开漏数据 / Bidirectional data |
 | 3V3 | 板上 3V3 | 两传感器 VCC | 仅传感器供电 / Sensor power only |
@@ -88,7 +92,7 @@ The specified MOSFET module provides a clear solderless reference. Substitute mo
 | PA14 / SWCLK | 37 | ST-Link SWCLK | SWD |
 | NRST（建议接） | 7 | ST-Link NRST | 复位 / Reset |
 
-CP210x 的 **VCC/5V/3V3/DTR/RTS 不接 STM32**。模块由 Korvo USB-A 供电，UART 只接 TXD/RXD/GND；模块的“3.3V/5V 跳帽”有时只切换供电输出而非 UART 电平，应查模块说明或测 TXD 空闲高电平。不要把 RS232 的正负电压接 MCU。
+CH340G 的 **VCC/5V/3V3/DTR/RTS 不接 STM32**。模块由 Korvo USB-A 供电，UART 只接 TXD/RXD/GND；模块的“3.3V/5V 跳帽”有时只切换供电输出而非 UART 电平，应查模块说明或测 TXD 空闲高电平。不要把 RS232 的正负电压接 MCU。
 
 Connect only TXD, RXD and GND between bridge and STM32. A voltage selector may change a power output without changing UART logic; verify the specific adapter.
 
@@ -118,9 +122,9 @@ The red JST wire supplies the load and connects to the separate 5V supply. The w
 
 1. Korvo UART Type-C 接电脑数据线，Power Type-C 接稳定 5V 电源；首次不接音频负载。原配屏和 SD 保留。
 2. STM32 **使用已核实的板上供电入口单独供电**。可以是已确认的 5V 稳压入口或已确认可供电的板 USB 口，但本次未获板型，不能指定未知插座或把 5V 接到 3V3。MCU 本体工作在 3.3V。
-3. CP210x VCC 输出不接 STM32。风扇/灯使用独立 5V 电源；其负极、两驱动 GND、STM32 GND、CP210x GND 共地。Korvo 地经 USB 与模块相连。
+3. CH340G VCC 输出不接 STM32。风扇/灯使用独立 5V 电源；其负极、两驱动 GND、STM32 GND、CH340G GND 共地。Korvo 地经 USB 与模块相连。
 4. ST-Link 接 PA13/SWDIO、PA14/SWCLK、GND，建议接 NRST；真品探针的 VTref 接目标 3V3 用于电压检测。廉价探针标“3.3V”的脚可能是供电输出，应查说明。目标已独立供电时不再接另一个供电输出。
-5. BOOT0 保持 0，使用 SWD 下载。不要同时把模块插 PC 和 Korvo 两个 Host；要在 PC 上检查 CP210x 时先从 Korvo 拔下。
+5. BOOT0 保持 0，使用 SWD 下载。不要同时把模块插 PC 和 Korvo 两个 Host；要在 PC 上检查 CH340G 时先从 Korvo 拔下。
 6. 断电接线；确认电源和 GND 后再上电。第一次只接通信三线，后续按阶段加外设。记录负载电源电压、上电/复位默认关闭和实际动作。
 
 Power the STM32 through a verified board input and flash it via SWD. Keep one intentional power source per rail. The bridge and load supply share the STM32 ground; do not join their positive rails. The learning-board power connector, regulator and LED circuit remain board-specific.
@@ -130,7 +134,7 @@ Power the STM32 through a verified board input and flash it via SWD. Keep one in
 | 信息 / Information | 影响 / Why it matters | 未确认时 / Until confirmed |
 | --- | --- | --- |
 | STM32 板型号或原理图，PA/PB/SWD 排针丝印、供电入口、PC13 LED 电路 | 正确接电、烧录及 LED 极性 / Power, SWD and LED polarity | 不指定未知插座；只按 MCU 信号设计；先不接外部负载 |
-| USB-UART 芯片及硬件 ID（Windows 设备管理器属性→详细信息→硬件 ID），UART 电平 | 驱动和 TX/RX 电平 / Driver and electrical levels | 只接受 CP2102/CP2102N 10C4:EA60、3.3V TTL |
+| USB-UART 芯片及硬件 ID（Windows 设备管理器属性→详细信息→硬件 ID），UART 电平 | 驱动和 TX/RX 电平 / Driver and electrical levels | 只接受 CH340G 1A86:7523、3.3V TTL |
 | 实际灯/风扇电压、额定/启动电流，驱动模块型号/端子定义 | 选电源与接线 / Load supply and driver limits | 按固定 5V 参考 BOM 准备，未知模块不接 |
 
 这些未知项不阻止协议、界面、控制逻辑和固件构建。它们影响实物接线/烧录，确认后才能把对应验收项填 PASS。
@@ -138,8 +142,8 @@ Power the STM32 through a verified board input and flash it via SWD. Keep one in
 ## 官方依据 / Primary references
 
 - [Korvo V1.1 用户指南](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp32-s31-korvo-1/user_guide.html)；[V1.1 原理图](https://dl.espressif.com/schematics/esp32-s31-korvo-1-schematics.pdf)，页 2 电源/USB、页 3 MCU/LCD/SD。
-- [BSP 1.0.1](https://components.espressif.com/components/espressif/esp32_s31_korvo_1/versions/1.0.1)；[USB Host CDC 官方示例](https://github.com/espressif/esp-idf/tree/d35ea023029363d97c42565f85e0db23486f26b2/examples/peripherals/usb/host/cdc)；[CP210x Host 驱动 2.2.0](https://components.espressif.com/components/espressif/usb_host_cp210x_vcp/versions/2.2.0/readme)。
-- [Silicon Labs CP2102N 数据表](https://www.silabs.com/documents/public/data-sheets/cp2102n-datasheet.pdf)；[Windows VCP 驱动](https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers)。
+- [BSP 1.0.1](https://components.espressif.com/components/espressif/esp32_s31_korvo_1/versions/1.0.1)；[USB Host CDC 官方示例](https://github.com/espressif/esp-idf/tree/d35ea023029363d97c42565f85e0db23486f26b2/examples/peripherals/usb/host/cdc)；[CH34x Host 驱动 2.2.1](https://components.espressif.com/components/espressif/usb_host_ch34x_vcp/versions/2.2.1/readme)。
+- [WCH CH340 数据手册](https://www.wch.cn/downloads/CH340DS1_PDF.html)；[Windows CH341SER 驱动](https://www.wch.cn/downloads/CH341SER_EXE.html)。
 - [ST STM32F103C8 数据表 DS5319](https://www.st.com/resource/en/datasheet/stm32f103c8.pdf)，表 5 引脚；[RM0008 寄存器手册](https://www.st.com/resource/en/reference_manual/cd00171190.pdf)。学习板 PCB 不属于 ST 官方板，MCU 手册不能证明其插座/LED 电路。
 - [Sensirion SHT3x-DIS 数据表](https://sensirion.com/media/documents/213E6A3B/63A5A569/Datasheet_SHT3x_DIS.pdf)。
 - BH1750 原 README 所给 ROHM 数据表链接本次返回 404；命令和换算另核对了 [Espressif 官方 BH1750 驱动](https://github.com/espressif/esp-iot-solution/tree/7a813417274c663226601f390668b9c8e5eec768/components/sensors/light_sensor/bh1750)。模块电源/上拉/ADDR 仍须按所购模块电路核查，不能声称已重新取得原厂数据表。

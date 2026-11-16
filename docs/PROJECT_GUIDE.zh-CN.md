@@ -27,7 +27,7 @@
 | 问题 | 本项目的具体回答 | 证据位置 |
 | --- | --- | --- |
 | 为什么用两块板？ | 保留 Korvo 原配显示、触摸和 SD；把可接线传感器/执行器放到 STM32 | HARDWARE、BSP、Korvo 官方原理图 |
-| 两板“USB 连接”是什么？ | Korvo USB-A Host → 指定 CP2102/CP2102N → STM32 PA9/PA10 UART；不是学习板 USB 插座 | USB Host/CP210x 官方 API 和实际连接表 |
+| 两板“USB 连接”是什么？ | Korvo USB-A Host → 指定 CH340G → STM32 PA9/PA10 UART；不是学习板 USB 插座 | USB Host/CH340G 官方 API 和实际连接表 |
 | 谁控制真实负载？ | STM32 是输出状态与自动规则的唯一执行者；Korvo 是操作、显示、参数中枢 | ARCHITECTURE、home_remote、stm32_controller |
 | 为什么不用 STM32 原生 USB？ | 板型/插座线路和 USB 时钟条件未确认；所选桥路径有明确接口和官方驱动 | HARDWARE；这是项目取舍 |
 | 为什么有两个阈值？ | 温度/照度在边界附近波动时，中间区保持输出，减少反复开关 | home_core 与边界测试；这是自定算法 |
@@ -99,7 +99,7 @@ python tools/live_check.py --ip 192.168.1.50 --seconds 1800 --require-mqtt --out
 | 日期、操作者、实验目的 | NOT RUN |
 | 仓库 commit、固件 profile / STAGE | NOT RUN |
 | Korvo/原配屏/STM32 板型与标识 | NOT RUN |
-| CP210x 型号、VID/PID、UART 电平核查 | NOT RUN |
+| CH340G 型号、VID/PID、UART 电平核查 | NOT RUN |
 | 传感器/驱动/灯/风扇具体型号 | NOT RUN |
 | 两板/负载供电、额定电流与共地方式 | NOT RUN |
 | SDK/BSP/编译器与工具版本 | NOT RUN |

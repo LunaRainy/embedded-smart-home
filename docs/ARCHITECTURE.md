@@ -13,7 +13,7 @@ flowchart LR
     Inputs["Korvo touch / keys / console"] --> Queue
     Queue --> Host["Korvo USB link service"]
     NVS["Korvo NVS thresholds"] --> Host
-    Host <-->|"USB-A Host / CP2102N / UART"| STM["STM32 main loop + C controller"]
+    Host <-->|"USB-A Host / CH340G / UART"| STM["STM32 main loop + C controller"]
     Sensors["SHT3x / BH1750"] --> STM
     STM --> GPIO["PB0 / PB1 -> drivers -> loads"]
     STM --> LED["Onboard LED in stages 2 / 3"]
