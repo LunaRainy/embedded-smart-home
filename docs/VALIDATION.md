@@ -1,5 +1,54 @@
 # 验证记录 / Validation record
 
+## 2026-11-17 首次 Korvo 单板实机验证与 LCD 故障修复
+
+本页按日期保留历史结果。**下方旧条目中的“全部真机项目 NOT RUN”等表述是当时的验证状态；本次只更新实际完成的 Korvo 单板项目，不覆盖此前失败，也不提前将双板、传感器或负载验收改为通过。**
+
+### 实物识别与出厂固件备份
+
+用户确认 `COM10` 是 Korvo 的调试串口，LCD 最初运行出厂程序。使用 esptool **5.6.0** 实际执行 `flash-id`，识别结果为 **ESP32-S31 revision 0.0、16 MB Flash、40 MHz 晶振**。
+
+在写入本工程前，执行 `read-flash 0 ALL` 读取整片 **16,777,216 bytes**，耗时 **409.1 s**；再对备份执行整片 `verify-flash`，结果为 **digest matched**。备份 SHA-256：
+
+```text
+277226633be8818292d8d3ca13937e1348fb22f67d86a796fc27d398777420bc
+```
+
+出厂 Flash 备份仅在本地私有保留，不提交到公开仓库。备份与校验通过不等于已做过恢复演练。
+
+### 首次烧录与保留的失败结果
+
+首次使用提交 [`5158d444401e3ed17700058886734dfa826a331a`](https://github.com/xuan511/embedded-smart-home/commit/5158d444401e3ed17700058886734dfa826a331a) 的默认真实模式固件：[CI run 43801843993](https://github.com/xuan511/embedded-smart-home/actions/runs/43801843993)，artifact **14197015797**，ZIP SHA-256 为 `9ca65e4d7905d5b56281e0d89809466e8ed8b8537f938771df6bbd946eaca8d4`。按照该产物的刷写参数写入 bootloader `0x2000`、分区表 `0x8000`、应用 `0x10000`，三段刷写均完成 hash 校验。
+
+| 实测项目 | 结果与证据边界 |
+| --- | --- |
+| Korvo 启动、串口输入与返回 | **PASS**：`home help`、`home status` 返回正常；未接 STM32 时实际为 `stage=0 online=0 synced=0 stale=1 outputs_known=0`，未切换成模拟数据 |
+| PSRAM | 启动识别 **16 MB / 200 MHz**；ESP-IDF 启动日志为 `SPI SRAM memory test OK`。未执行本工程 `home test memory`，也不据此声称已逐字节测试全部 PSRAM |
+| LCD 初始版本 | **FAIL**：RGB 驱动打印 `Display initialized with resolution 800x480` 后，LVGL 报 `lvgl_port_add_disp_priv(389): Not enough memory for LVGL buffer (buf2) allocation!`，应用随后报告 `LCD/touch: ESP_FAIL` |
+| LCD 画面与触摸 | 上述驱动日志不能证明主页已显示或触摸可用；初始版本没有通过此项验收 |
+| NVS、SD、Wi-Fi/MQTT、手机 | 首次烧录阶段未测试；后续 NVS 复位恢复见下表，其他仍未验收 |
+
+### 修复代码、准确提交与复测结果
+
+修复提交 [`f5c1de00c325c17576c6d337ff091e287a0f98cb`](https://github.com/xuan511/embedded-smart-home/commit/f5c1de00c325c17576c6d337ff091e287a0f98cb) 保持 SDK、BSP、屏幕时序和引脚不变，改用 `bsp_display_start_with_config()`：**800×40 像素、单块 PSRAM 绘图缓冲、`buff_dma=false`、`buff_spiram=true`、不启用软件旋转**。RGB565 绘图缓冲占 64,000 bytes；RGB 驱动自身的整屏 framebuffer 仍由 BSP 放在 PSRAM。另将该板背光 API 的 `ESP_ERR_NOT_SUPPORTED` 作为不具备软件亮度控制的正常结果处理，不再误报为 LCD 初始化失败。
+
+依据为固定 [BSP 显示实现](https://github.com/espressif/esp-bsp/blob/6db6acb86a7dd56d17bf42093d2119dd9b0c14f5/bsp/esp32_s31_korvo_1/src/bsp_display.c)、[BSP 配置/API 定义](https://github.com/espressif/esp-bsp/blob/6db6acb86a7dd56d17bf42093d2119dd9b0c14f5/bsp/esp32_s31_korvo_1/include/bsp/esp32_s31_korvo_1.h) 和 [LVGL port 2.9.0 的缓冲分配与 RGB partial flush 实现](https://github.com/espressif/esp-bsp/blob/6db6acb86a7dd56d17bf42093d2119dd9b0c14f5/components/esp_lvgl_port/src/lvgl9/esp_lvgl_port_disp.c)。原默认值要求两块各 160,000 bytes 的 DMA 绘图缓冲，不能以“PSRAM 总量充足”推断该分配必然成功。
+
+该修复准确提交的 [CI run 43910095626](https://github.com/xuan511/embedded-smart-home/actions/runs/43910095626) **6 项任务全部成功**，覆盖 ESP 四配置、STM32 四阶段和主机测试。修复版 default artifact 为 **14248255873**，ZIP SHA-256 为 `aed85c82da83c29404499fb6b44a02bea5d6dddb2886d9edcd751cfccef4eeca`。
+
+修复版随后已实际烧录，三段均完成 hash 校验；应用 `.bin` 的 SHA-256 为 `86af46de7910ece4beba0bd8f016ac4ac7340b9e3deb5345952ccc502f880521`，启动日志的 ELF SHA-256 前缀为 `72595fdf1`。
+
+| 修复后实测项目 | 结果与证据边界 |
+| --- | --- |
+| 串口与离线状态 | **PASS**：`home help`、`home status` 正常返回，仍为 `stage=0 online=0 synced=0 stale=1 outputs_known=0` |
+| PSRAM | **PASS（SDK 启动检查）**：识别 16 MB，启动日志 `SPI SRAM memory test OK`；本工程 `home test memory` 未运行，未做完整 PSRAM 长期压力测试 |
+| 显示与触摸驱动初始化 | **PASS（串口日志）**：RGB 初始化为 800×480，触摸驱动打印 `GT1158_000101(Patch)_0102(Mask)_00(SensorID)`；未再出现 buf2 分配失败或 `LCD/touch: ESP_FAIL`。背光亮度不支持的 WARN 属于该板能力限制，应用正常继续 |
+| LCD 实际可见主页 | **PASS（用户实物照片）**：照片显示 SMART HOME、WAITING / NO DATA、stage 0、读数 -- / STALE、输出 UNKNOWN 和四个按钮；这不代替长期显示稳定性测试 |
+| 实际触摸输入与界面响应 | **PASS（定向操作与用户确认）**：先用串口将原数值 28/26、100/200 再设为 RAM 副本，底部明确变为 `Thresholds changed in RAM`；随后要求只点击实物 LCD 的 `Light toggle`，不按实体按键，用户确认底部变回 `Request REJECTED`。此前串口也捕获多次离线拒绝。这验证触摸→请求队列→离线处理，不代表已控制 STM32 或外部负载 |
+| NVS 保存与复位恢复 | **PASS（串口原始记录）**：改为 29/27°C、80/180 lux，`home save` 返回 `NVS save: ESP_OK`，经 RTS/EN 复位后读取 Desired 值仍一致；再恢复原 28/26°C、100/200 lux，保存 ESP_OK 并第二次复位核对通过。未执行 STM32 同步或物理拔电测试 |
+
+NVS 物理断电恢复、SD、真实 Wi-Fi/MQTT 与手机仍未验收。CH340G 实物枚举/电平/收发、STM32、真实传感器、灯和风扇、双板断线重连及连续运行仍为 **NOT RUN**。本机完整 SDK 安装仍未通过（递归子模块/工具有缺项），本次使用上述固定 SDK 的 CI 已构建产物；不把成功烧录冒充本地完整编译环境已就绪。
+
 ## 2026-11-16 CH340G USB 转 TTL 替换
 
 基于 `136d5fcd23eaa523436c884c3f50785aadffec4f`，改用官方 `usb_host_ch34x_vcp ==2.2.1`，限定 `1A86:7523` / 接口 0，保留 115200/8N1、STM32 协议与接线信号。UART 波特率/格式或 DTR/RTS 设置失败时立即关闭设备、清空 RX 队列并延迟重试，不能先显示已连接。实际发布包、校验和与源码对应见 [CH340G_EVIDENCE](CH340G_EVIDENCE.md)。

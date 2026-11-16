@@ -16,12 +16,12 @@
 
 ESP 目标必须为 **`esp32s31`**，不套用 `esp32s3` 的引脚和配置。STM32 按官方 **64 KB Flash / 20 KB SRAM** 设计。本方案不使用学习板上尚未确认的 USB 接口；不从 Korvo 的 LCD、SD 或其他 GPIO 引出传感器，不改主板。
 
-**当前没有连接实物板，所有真机联调均未进行。** 代码完成、编译通过、主机测试通过、真机验证通过分别记录于 [VALIDATION](docs/VALIDATION.md)。编译或测试数据不等于实测。前一步在板上验收通过，再增加下一步外设。
+**2026-11-17 已完成 Korvo 单板实测：** COM10 下载与校验、LCD 主页、实际触摸输入、串口命令、NVS 保存与复位恢复通过。首次发现的 LCD 绘图缓冲不足已在 `f5c1de0` 修复并重新上板验证；阈值已恢复 28/26°C、100/200 lux。用户目前暂无 CH340G，STM32、双板通信、真实传感器、灯/风扇、网络和物理断电恢复仍未验收。准确版本、失败与成功依据分别记录于 [VALIDATION](docs/VALIDATION.md)，单板成功不代替双板验收。
 
 Korvo 是**人机操作、参数和显示的上位控制中枢**；STM32 是**采集与执行节点**，按既定需求独立执行本地自动规则。官方能力、固定源码和社区证据见 [支持性与验证溯源](docs/SUPPORT_EVIDENCE.md)。
 
 
-**2026-11-16 串口模块更新：** 已改用你现有的 **CH340G USB 转 TTL**（`1A86:7523`，接口 0），无需另购 CP2102N。更新代码后，在已激活固定 SDK 的工程目录执行 `idf.py --preview reconfigure build` 并重新烧录 Korvo；STM32 阶段和协议不变。接线与发布包核查见 [CH340G_EVIDENCE](docs/CH340G_EVIDENCE.md)。
+**2026-11-16 串口方案更新：** 当前固件选定 **CH340G USB 转 TTL**（`1A86:7523`，接口 0），不再使用 CP210x Host 驱动。模块未到手时可先验 Korvo 单板和 ST-Link 下载。更新代码后，在已激活固定 SDK 的工程目录执行 `idf.py --preview reconfigure build` 并重新烧录 Korvo；STM32 阶段和协议不变。接线与发布包核查见 [CH340G_EVIDENCE](docs/CH340G_EVIDENCE.md)。
 
 
 ## 接线前先看

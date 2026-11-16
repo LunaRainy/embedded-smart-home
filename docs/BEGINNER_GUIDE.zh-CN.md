@@ -234,6 +234,10 @@ home status
 
 **先查什么**：没有 COM→数据线/驱动/插错 Power 口；烧录失败→端口占用和 BOOT/RESET；LCD 不亮→供电、原配屏及排线安装；找不到 target→激活错 SDK。不要为修 LCD 改成 S3 或拔用 SD 引脚。
 
+2026-11-17 首次 Korvo 实机发现：旧版本 `5158d44` 在启动 USB 服务后，LCD 报 `Not enough memory for LVGL buffer (buf2) allocation!`。这是内部 DMA 绘图缓冲分配失败；`f5c1de0` 已改用 BSP 官方配置 API 的单块 PSRAM 绘图缓冲，不需要修改主板或排线。遇到此错误先更新修复后的源码并重新构建烧录。修复后的编译、板上启动和屏幕/触摸观察仍分别验收，见 [验证记录](VALIDATION.md)。
+
+没有 STM32 时，串口可能打印 `Last T=0.00` 等原始结构体值；同时出现 `faults=1/1/1`、`stale=1`、`outputs_known=0` 就表示没有有效采集和输出状态，不能把它当成实测 0°C。LCD 应显示 `--` 和等待/过期提示。此时点击控制按钮被离线拒绝是正常现象；可以验证触摸事件，不能验收外部灯/风扇。
+
 **留下依据**：代码提交、完整编译结果、烧录成功日志、串口 `home status` 和 LCD 实物照片。这里只能给 Korvo 单板状态填结果，不能提前给 USB 双板填 PASS。
 
 ## 6. 单独烧录 STM32 阶段 1

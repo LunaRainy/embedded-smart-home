@@ -18,10 +18,10 @@ A two-board graduation project for **Design and Implementation of a Smart Home E
 
 Select **`esp32s31`**. Do not substitute `esp32s3` configuration or pins. The STM32 linker uses the official **64 KB Flash / 20 KB SRAM** limits. This design does not depend on the unidentified STM32 board's USB circuit. LCD, touch and microSD stay connected; no Korvo GPIO extraction or main-board modification is required.
 
-**No physical boards are connected in this development session. Hardware verification has not been performed.** [VALIDATION](docs/VALIDATION.md) records code completion, successful builds, host tests and hardware results separately. A successful build or test-data display is not a physical measurement. Pass each hardware acceptance stage before connecting the next devices.
+**2026-11-17 Korvo standalone hardware checks passed:** COM10 flashing and verification, visible LCD home page, physical touch input, console commands, and NVS save/reset restoration. The first flash exposed insufficient LCD draw-buffer memory; `f5c1de0` fixes it and has been flashed and checked again. Original thresholds are restored to 28/26°C and 100/200 lux. The user currently has no CH340G available; STM32, the two-board link, real sensors, loads, networking and physical power-cycle persistence remain unverified. [VALIDATION](docs/VALIDATION.md) separates the original failure, exact builds and measured results; standalone checks do not validate the full system.
 
 
-**2026-11-16 bridge update:** The link now uses the existing **CH340G USB-to-TTL module** (`1A86:7523`, interface 0). In the pinned SDK environment, run `idf.py --preview reconfigure build` after updating, then flash Korvo again. STM32 stages and the protocol are unchanged. See [CH340G evidence and wiring](docs/CH340G_EVIDENCE.md).
+**2026-11-16 bridge update:** Firmware now selects **CH340G USB-to-TTL** (`1A86:7523`, interface 0), replacing the CP210x Host driver. Until the module is available, test Korvo standalone and ST-Link downloading first. In the pinned SDK environment, run `idf.py --preview reconfigure build` after updating, then flash Korvo again. STM32 stages and the protocol are unchanged. See [CH340G evidence and wiring](docs/CH340G_EVIDENCE.md).
 
 
 ## Before connecting hardware

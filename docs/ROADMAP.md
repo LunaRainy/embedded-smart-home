@@ -19,7 +19,7 @@ Follow [ACCEPTANCE](ACCEPTANCE.md) and [HARDWARE](HARDWARE.md). STM32 `STAGE=1..
 
 ## 当前下一步 / Immediate next step
 
-已知用户有 ST-Link；用户已有 CH340G USB 转 TTL 模块；学习板具体板型、板载 LED，以及模块实际 VID/PID/电平尚待实物核对。先确认排针/供电/LED 与现有模块，再烧录两板阶段 1，保存一次握手、断开、重连的完整日志。该门槛通过后才烧阶段 2。
+2026-11-17 已完成 Korvo 单板显示/触摸/串口和 NVS 保存、复位恢复。已知用户有 ST-Link，但暂时没有 CH340G；下一步可先核对 STM32 供电/SWD 并烧录阶段 1，不依赖板载 LED。学习板 LED 留到阶段 2 确认。模块到手并核对实际 VID/PID、电平和排针后，再保存一次两板握手、断开、重连的完整日志；该门槛通过后才验阶段 2。
 
 The user has ST-Link; the user also has a CH340G USB-to-TTL module. Confirm the learning-board headers/power/LED and the existing module’s actual VID/PID and UART levels, then flash stage 1 and retain handshake/disconnect/reconnect logs before advancing to stage 2.
 

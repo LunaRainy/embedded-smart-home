@@ -1,12 +1,12 @@
 # 分阶段上板验收 / Staged hardware acceptance
 
-**当前全部真机项目为 NOT RUN。** 此文给出运行方法和预期，空白栏必须填写实测，不能根据代码/编译/主机测试预填 PASS。先过当前门槛，再接下一阶段硬件。全部操作限低压直流演示负载。
+**此文是逐次验收模板，NOT RUN 空白栏不能按预期抄为 PASS。** 2026-11-17 已完成 Korvo 单板显示、触摸、串口及 NVS 复位恢复，具体证据见 [VALIDATION](VALIDATION.md)；下方双板及外设阶段仍未验收。先过当前门槛，再接下一阶段硬件。全部操作限低压直流演示负载。
 
-**All hardware checks are currently NOT RUN.** Expected behavior is a test plan, not evidence. Fill observations only after running the hardware. Pass the current gate before connecting the next devices.
+**This is a repeatable acceptance template.** Expected behavior is not evidence. Korvo standalone display/touch/console and NVS reset restoration were checked on 2026-11-17; see [VALIDATION](VALIDATION.md). The two-board/peripheral stages below remain unrun. Fill observations only after running each gate.
 
 ## 准备与记录 / Preparation and evidence
 
-先按 [HARDWARE](HARDWARE.md)确认实际学习板排针、电源和 LED；已有 ST-Link 可用于 SWD，板上 USB 不参与通信或烧录。用户已有 CH340G USB 转 TTL 模块；核对其实际 `1A86:7523` 身份、排针和 3.3V UART 电平，无须另购 CP2102N。断电改线，启动时先断开负载电源。
+先按 [HARDWARE](HARDWARE.md)确认实际学习板排针、电源和 LED；已有 ST-Link 可用于 SWD，板上 USB 不参与通信或烧录。当前固件选定 CH340G USB 转 TTL，用户暂未接入该模块；到手后核对实际 `1A86:7523` 身份、排针和 3.3V UART 电平。断电改线，启动时先断开负载电源。
 
 Confirm actual headers, board power and LED using [HARDWARE](HARDWARE.md). Use ST-Link/SWD; the STM32 USB socket is not used. Obtain/identify the specified CH340G module rather than substituting an arbitrary USB-UART module. Rewire with power off and initially disconnect load power.
 
