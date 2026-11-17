@@ -2,6 +2,8 @@
 
 本轮按新需求增加网络功能，固定 ESP-IDF/BSP、STM32 接线和 USB 协议不变。**网络代码已实现；主机集成测试通过不等于 ESP32 联网、微信真机或实物负载验证。** 实测分项见 [VALIDATION](VALIDATION.md)。
 
+**2026-11-17 当前关口：** 双板阶段 2 的 TEST 数据/LCD→板载 LED 已实测，网络仍未真机验证。当前 Korvo 默认固件未配置 Wi-Fi 凭据。可先保持 STM32 阶段 2，用明确 TEST 的 30°C/55%RH/50 lux 和板载 LED 分别验证 Wi-Fi、MQTT 上传、手机控制；真实环境与风扇验收另待阶段 3/4。本机完整 ESP SDK 尚未就绪，填入本地网络配置后仍须完成固定 SDK 构建并重刷 Korvo，不能直接把 CI 占位配置当作联网固件，也不要把密码或令牌提交 GitHub。
+
 CI 另有 `network` 编译配置，启用 LCD/USB/SD/Wi-Fi/MQTT 的完整链接，使用明显的编译占位凭据和保留文档 IP。它用于避免空 SSID 导致网络路径被优化掉；**该产物不能直接当成你的联网演示固件**，需按下文填入自己的配置并重新编译。
 
 ## 数据流与边界
@@ -18,7 +20,7 @@ SHT31-DIS / BH1750 -> STM32 -> USART1 -> CH340G -> Korvo USB-A Host
 
 Korvo 是统一操作与显示中枢；所有本地/手机控制经过同一个队列和 USB 会话。STM32 负责采集、GPIO 输出和自动滞回，断网不影响本地自动规则。手机不直接连接 STM32，也不必安装 MQTT 库。MQTT 只上传状态；小程序使用 Korvo 的带令牌 HTTP 接口，这样无需另外部署后端或 MQTT WebSocket 服务。
 
-**“STM32 通过 USB 连接”在本项目中明确指 USB-A → CH340G → UART 转接链路，并非使用 STM32 学习板的 USB 插座。** 只支持默认 `1A86:7523` 单口、接口 0 的 CH340G，UART 为 3.3V。完整模块清单、实际连接器和供电见 [HARDWARE](HARDWARE.md)。不加 Hub、不占 Korvo 的 LCD/SD 引脚。
+**“STM32 通过 USB 连接”在本项目中明确指 USB-A → CH340G → UART 转接链路，并非使用 STM32 学习板的 USB 插座。** 只支持选定 `1A86:7523` 单口、接口 0 的 CH340G；常规选型推荐有依据的 3.3V TTL。当前模块 UART 电压未实测，本次 PA10 FT、两端持续供电的限定条件见 [UART_ELECTRICAL](UART_ELECTRICAL.md)，不据跳帽宣称电平已测。完整接线见 [HARDWARE](HARDWARE.md)，不加 Hub、不占 LCD/SD 引脚。
 
 手机和 Korvo 必须在同一网段，连接普通路由器 Wi-Fi；关闭该网络的 AP/客户端隔离。IP 从 LCD 或串口 `net status` 查看。官方允许同网段非本机 IP 的 HTTP 连接，见 [微信网络文档](https://developers.weixin.qq.com/miniprogram/dev/framework/ability/network.html)、[局域网通信](https://developers.weixin.qq.com/miniprogram/dev/framework/ability/mDNS.html)。本项目手动输入 IP，不依赖 mDNS。**电脑开发者工具模拟器可用不代表手机预览可用**，应在手机上按下表实测；局域网权限被系统拒绝时需在系统设置允许。
 
@@ -94,7 +96,7 @@ COM5 替换成 Korvo **UART Type-C** 的端口；USB-A 留给 CH340G。启动日
 
 `last_wifi_reason`、`last_mqtt_type/code/esp_error/errno` 是**最近一次历史事件**，重连后可保留，不能据非零历史码判定当前仍出错。当前布尔状态和 network_hint 优先；事件计数 `wifi_disconnect_events`、`mqtt_disconnect_events` 计回调事件，不是精确测得的无线掉线次数。MQTT 回调内只复制与 error_type 对应的数值，不保留 SDK 指针，也不在错误回调里 stop/destroy 或阻塞式重启服务。实际网络事件仍需上板复验。
 
-STM32 先完成原 [阶段 ①～⑤](ACCEPTANCE.md)，实际演示使用 `-DSTAGE=4`；阶段 2 只有明确标记的测试数值和 LED，阶段 3 仍不驱动风扇。网络功能不改变这些限制。
+网络预验证可以使用现有阶段 2 的 TEST 数据和 LED；先只配置 Wi-Fi/API，再启动 MQTT Broker，最后导入小程序，逐项留记录。完整毕设演示仍须完成原 [阶段 ①～⑤](ACCEPTANCE.md)，使用 `-DSTAGE=4` 的真实采集/驱动；阶段 3 仍不驱动风扇。网络功能不改变这些限制。
 
 ## 微信开发者工具与手机
 
@@ -105,7 +107,7 @@ STM32 先完成原 [阶段 ①～⑤](ACCEPTANCE.md)，实际演示使用 `-DSTA
 5. 页面每秒刷新温湿度、光照、样本年龄、模式、灯/风扇回报、参数同步、MQTT 和 SD 状态。点击“开风扇”先显示“已入队”，取得对应请求 ID 的 STM32 ACK 后才报告应答。实际旋转必须现场观察。
 6. 修改四个阈值后点保存，先保存 Korvo NVS，再同步 STM32；NVS 失败则不改变阈值。`saved` 表示保存成功，仍要检查 `synced`。断开/重启 STM32 后由 Korvo 重新下发，不读取 STM32 的旧参数覆盖 NVS。
 
-手机退出、失去 Wi-Fi 或 MQTT Broker 停止，**不会停止 Korvo 与 STM32 的心跳，也不会自动清除已有手动输出**；本项目的手动 5 秒关断针对 Korvo↔STM32 失联。需停止负载时先点击关闭；要测试失联保护，拔掉 Korvo 的 USB-A 数据链路。自动模式继续根据本地有效传感器运行。
+手机退出、失去 Wi-Fi 或 MQTT Broker 停止，**不会停止 Korvo 与 STM32 的心跳，也不会自动清除已有手动输出**；本项目的手动 5 秒关断针对 Korvo↔STM32 失联。需停止负载时先点击关闭。验证手动超时/自动持续运行时必须让 STM32 CPU 继续执行，只中断通信；当前尚未落实掉电隔离，不直接拔 CH340 USB。先遵守 [电气边界](UART_ELECTRICAL.md)，具备条件后另测；10 秒暂停 CPU 只能验 Korvo 失联显示，不能验证 STM32 的这两条运行规则。
 
 ## HTTP 接口（也是小程序的接口）
 
@@ -176,6 +178,6 @@ Install the official Windows Mosquitto distribution, create `network/passwd` int
 
 Import `miniprogram` into the official WeChat developer tool. Replace `touristappid` with your own AppID for device preview and use a supported base library >=3.7.0. No AppSecret, cloud backend or npm install is needed in the mini program. Connect phone and Korvo to the same subnet, allow LAN access, enter the LCD's IP and the matching token. Official LAN rules allow HTTP to another device on the same subnet; this does not prove any specific phone has been tested. Test on the actual phone with domain checks enabled.
 
-The phone polls `/api/state` every second and submits absolute commands to `/api/control`; every call uses a Bearer token. HTTP 202 means queued, `ack` means STM32 response, and `physical_feedback:false` means the actual fan must be observed separately. Threshold edits save to Korvo NVS before updating the STM32 runtime copy. Wi-Fi/MQTT loss does not interrupt USB/local automation; phone departure does not cancel manual outputs. The five-second manual shutdown applies to loss of the Korvo–STM32 link.
+The phone polls `/api/state` every second and submits absolute commands to `/api/control`; every call uses a Bearer token. HTTP 202 means queued, `ack` means STM32 response, and `physical_feedback:false` means the actual fan must be observed separately. Threshold edits save to Korvo NVS before updating the STM32 runtime copy. Wi-Fi/MQTT loss does not interrupt USB/local automation; phone departure does not cancel manual outputs. The five-second manual shutdown applies to loss of the Korvo–STM32 link while the STM32 keeps running; CPU halts cannot verify that rule. Do not physically unplug the bridge before addressing the [power-off electrical limits](UART_ELECTRICAL.md).
 
-MQTT uploads non-retained QoS0 JSON to `home/<id>/state` and uses retained online/offline Last Will on `home/<id>/availability`. It does not accept control commands. This LAN demonstration uses plaintext HTTP/MQTT with access credentials, without public port forwarding. Run the commands above for host tests. The host fixture is explicitly not physical validation; USB, ESP networking runtime, LCD/touch, NVS, sensors/fan and WeChat preview remain untested until logged on real devices.
+MQTT uploads non-retained QoS0 JSON to `home/<id>/state` and uses retained online/offline Last Will on `home/<id>/availability`. It does not accept control commands. This LAN demonstration uses plaintext HTTP/MQTT with access credentials, without public port forwarding. Stage-2 TEST/LED can verify networking before real sensors arrive; full acceptance still requires stage 4. The host fixture is not physical validation. Korvo standalone and powered stages 1/2 have a [hardware record](HARDWARE_SESSION_2026-11-17.md); ESP networking, real sensors/loads and WeChat phone preview remain untested.
