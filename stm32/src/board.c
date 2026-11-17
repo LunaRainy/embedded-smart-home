@@ -204,7 +204,13 @@ void board_init(void)
 #endif
 #if STAGE == 2 || STAGE == 3
     gpio_write(LED_GPIO_BASE, LED_PIN, LED_ACTIVE_LOW != 0); // OFF before output mode.
-    gpio_config(LED_GPIO_BASE, LED_PIN, 0x2u); // 2 MHz push-pull, low-current LED only.
+#if LED_ACTIVE_LOW
+    // Sink current through the board's LED/resistor; OFF releases the pin.
+    // ST DS5319 forbids using PC13..PC15 as LED current sources.
+    gpio_config(LED_GPIO_BASE, LED_PIN, 0x6u); // 2 MHz open drain.
+#else
+    gpio_config(LED_GPIO_BASE, LED_PIN, 0x2u); // 2 MHz push-pull on a confirmed source-capable GPIO.
+#endif
 #elif STAGE == 4
     gpio_write(GPIO_B, 0, false); gpio_write(GPIO_B, 1, false);
     gpio_config(GPIO_B, 0, 0x2u); gpio_config(GPIO_B, 1, 0x2u);

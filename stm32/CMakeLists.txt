@@ -25,6 +25,10 @@ endif()
 if(NOT LED_ACTIVE_LOW MATCHES "^[01]$")
     message(FATAL_ERROR "LED_ACTIVE_LOW must be 0 or 1")
 endif()
+if((STAGE EQUAL 2 OR STAGE EQUAL 3) AND LED_PORT STREQUAL "C" AND
+   LED_PIN GREATER_EQUAL 13 AND LED_ACTIVE_LOW EQUAL 0)
+    message(FATAL_ERROR "PC13..PC15 must not source LED current; use a confirmed active-low board LED")
+endif()
 # Reject pins whose other fixed assignments would make a configured LED unsafe.
 if((STAGE EQUAL 2 OR STAGE EQUAL 3) AND
    ((LED_PORT STREQUAL "A" AND (LED_PIN EQUAL 9 OR LED_PIN EQUAL 10 OR LED_PIN EQUAL 13 OR LED_PIN EQUAL 14 OR LED_PIN EQUAL 15)) OR
