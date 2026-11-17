@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | 0 | [从这里开始：行动清单](START_HERE.zh-CN.md) | 每个关口先做什么、应看到什么、保存/回传哪些信息，以及何时可进入下一步 |
 | 1 | [零基础完整教程](BEGINNER_GUIDE.zh-CN.md) | 认识接口/名词、安装、编译、分别烧录、逐步接线、联网与手机操作；每步有成功门槛和排错 |
+| 1A | [Windows 独立烧录](FLASH_WINDOWS.zh-CN.md) | 按本次实际 esptool / OpenOCD 工具重刷现成阶段 2 固件，打开串口，独立核对结果 |
 | 2 | [硬件清单与接线](HARDWARE.md) | 对照实物信号名、方向、供电与共地；不凭学习板外形猜 LED 或供电脚 |
 | 3 | [上板验收表](ACCEPTANCE.md) | 从 USB 握手、测试数据、传感器、负载到参数/异常逐项留证 |
 | 4 | [MQTT 与微信小程序](NETWORK.md) | Windows Mosquitto、Korvo 网络配置、微信导入、同网段 HTTP 和协议字段 |

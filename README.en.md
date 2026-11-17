@@ -2,6 +2,8 @@
 
 English | [中文](README.md)
 
+To reflash the verified stage-2 binaries independently, see the [Windows flashing guide](docs/FLASH_WINDOWS.zh-CN.md): the actual esptool and OpenOCD/ST-Link tools, verification markers and serial acceptance steps.
+
 For a detailed first-time path, see the [Chinese beginner tutorial](docs/BEGINNER_GUIDE.zh-CN.md) and [documentation index](docs/README.md). The [official reference map](docs/OFFICIAL_REFERENCE.md) separates manufacturer facts from project design; the [project/experiment guide](docs/PROJECT_GUIDE.zh-CN.md) provides demonstration and evidence templates.
 
 Start with the [step-by-step action checklist](docs/START_HERE.zh-CN.md) to identify your current hardware gate. The [open-source comparison](docs/OPEN_SOURCE_REFERENCES.md) records pinned examples, licenses, adopted patterns and limits. Wi-Fi/MQTT diagnostics now report separate startup, disconnect, transport and broker-rejection information without logging credentials.
