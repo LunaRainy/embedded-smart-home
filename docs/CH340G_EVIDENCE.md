@@ -1,5 +1,7 @@
 # CH340G 驱动替换核查（2026-11-16）
 
+**2026-11-17 实物补充：** 原定官方驱动已打开本次 `1A86:7523` 模块，阶段 1 握手/同步及阶段 2 TEST 数据/LCD→LED 通过；没有采用初始化实验补丁。UART 电平未实测，独立掉电和物理 USB 热插拔仍未验收。准确版本与证据见 [当日记录](HARDWARE_SESSION_2026-11-17.md)，电气条件见 [UART_ELECTRICAL](UART_ELECTRICAL.md)。下方发布包与主机测试保留原日期，不将它们冒充硬件测试。
+
 基线提交 `136d5fcd23eaa523436c884c3f50785aadffec4f` 的 CP2102N 通信路径已按用户现有模块改为 **Korvo USB-A Host → CH340G USB 转 TTL → STM32 USART1**。STM32 固件、115200/8N1 和上层应用协议沿用。
 
 ## 官方发布包
@@ -28,6 +30,6 @@
 
 先按 [HARDWARE](HARDWARE.md)核对模块电路、TXD 空闲高电平和 RXD 输入门限；模块供电输出跳帽不能证明 UART 电平。电脑识别模块时使用 [WCH CH341SER Windows 驱动](https://www.wch.cn/downloads/CH341SER_EXE.html)，Korvo 固件使用上面的 Espressif Host 驱动；两者不是同一个安装位置。
 
-主机新增测试编译并执行实际 `main/home_usb.c`，只对 FreeRTOS、BSP 和 USB API 使用替身，验证匹配 PID、串口参数、分包收帧与接收时间戳、拔出后的队列清空、重连退避、UART 设置失败和 TX 失败。替身不是 USB 控制器、CH340G 芯片或电气电平仿真；固件构建和真机枚举结果另见 [VALIDATION](VALIDATION.md)。所有真机项目仍为 NOT RUN。
+主机新增测试编译并执行实际 `main/home_usb.c`，只对 FreeRTOS、BSP 和 USB API 使用替身，验证匹配 PID、串口参数、分包收帧、接收时间戳、断开清队列、重连退避、UART 设置失败和 TX 失败。替身不是 USB 控制器、CH340G 芯片或电气仿真；2026-11-16 核查时真机项目均为 NOT RUN，后续结果见 [VALIDATION](VALIDATION.md)。
 
 旧 CP210x 包、手册及编译结果继续保存在历史证据文件中，不能替代本次 CH340G 的编译或实物验证。

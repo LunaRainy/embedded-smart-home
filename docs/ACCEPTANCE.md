@@ -1,12 +1,12 @@
 # 分阶段上板验收 / Staged hardware acceptance
 
-**此文是逐次验收模板，NOT RUN 空白栏不能按预期抄为 PASS。** 2026-11-17 已完成 Korvo 单板显示、触摸、串口及 NVS 复位恢复，具体证据见 [VALIDATION](VALIDATION.md)；下方双板及外设阶段仍未验收。先过当前门槛，再接下一阶段硬件。全部操作限低压直流演示负载。
+**此文是逐次验收模板，NOT RUN 空白栏不能按预期抄为 PASS。** 2026-11-17 已完成 Korvo 单板、阶段 1 受控通信和阶段 2 TEST 数据/LCD→LED，具体版本和边界见 [当日实物记录](HARDWARE_SESSION_2026-11-17.md)与 [VALIDATION](VALIDATION.md)。下表留空供每次独立验收填写；真实传感器和外部负载仍未验收。全部操作限低压直流演示负载。
 
-**This is a repeatable acceptance template.** Expected behavior is not evidence. Korvo standalone display/touch/console and NVS reset restoration were checked on 2026-11-17; see [VALIDATION](VALIDATION.md). The two-board/peripheral stages below remain unrun. Fill observations only after running each gate.
+**This is a repeatable acceptance template.** Korvo standalone, powered stage-1 communication and stage-2 TEST/LCD-to-LED checks passed on 2026-11-17 within the [recorded limits](HARDWARE_SESSION_2026-11-17.md). Sensors and external loads remain unrun. Blank observations below are for each new run, not the current results.
 
 ## 准备与记录 / Preparation and evidence
 
-先按 [HARDWARE](HARDWARE.md)确认实际学习板排针、电源和 LED；已有 ST-Link 可用于 SWD，板上 USB 不参与通信或烧录。当前固件选定 CH340G USB 转 TTL，用户暂未接入该模块；到手后核对实际 `1A86:7523` 身份、排针和 3.3V UART 电平。断电改线，启动时先断开负载电源。
+先按 [HARDWARE](HARDWARE.md)确认实际学习板排针、电源和 LED；ST-Link 用于 SWD，板上 USB 不参与通信或烧录。CH340G 已在本次实物链路打开，其他模块仍须核对 `1A86:7523` 身份、排针和电气条件。改线、断电和物理拔插先遵守 [UART_ELECTRICAL](UART_ELECTRICAL.md)：本次先取 TXD/RXD，再关闭任一侧电源。启动时先断开负载电源。
 
 Confirm actual headers, board power and LED using [HARDWARE](HARDWARE.md). Use ST-Link/SWD; the STM32 USB socket is not used. Obtain/identify the specified CH340G module rather than substituting an arbitrary USB-UART module. Rewire with power off and initially disconnect load power.
 
@@ -40,7 +40,7 @@ N is a placeholder, not a literal value. PC13 active-low is an unverified defaul
 
 **只接 / Connect only:** Korvo 原配 LCD/触摸；Korvo USB-A → CH340G；TXD→PA10，RXD→PA9，GND 共地；STM32 已确认电源，模块 VCC 不接；ST-Link 按需烧录。暂不接传感器/负载。
 
-**运行 / Run:** 打开 Korvo monitor，复位两板，输入 `home status`，等待握手。拔掉 Korvo USB-A 的模块，观察至少 5 秒，再重插并查看状态。
+**运行 / Run:** 打开 Korvo monitor，复位两板，输入 `home status`，等待握手。当前未落实独立掉电保护时，保持两端供电，按住 STM32 RESET 至少 6 秒再释放，观察超时/恢复；本次实际采用调试器暂停 CPU 10 秒。物理 USB 拔插须另行落实电气条件，不能用暂停结果替代。
 
 | 检查 / Check | 预期 / Expected | 实测 / Observed |
 | --- | --- | --- |

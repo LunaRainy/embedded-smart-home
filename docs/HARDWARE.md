@@ -1,8 +1,8 @@
 # 硬件与接线 / Hardware and wiring
 
-核查日期：2026-10-27。**以下是接线设计与官方资料核对结果，尚未连接用户实物验证。** 先完成 [分阶段验收](ACCEPTANCE.md) 的通信/LED 闭环，再接传感器和负载。历史方案的纠正见 [硬件核查记录](HARDWARE_AUDIT.md)。
+更新日期：2026-11-17。Korvo 单板、受控供电下的阶段 1 通信与阶段 2 TEST/LCD→板载 LED 已验证，准确范围见 [当日记录](HARDWARE_SESSION_2026-11-17.md)。**真实传感器、负载及物理 USB 断电拔插仍未验收。** 先按 [分阶段验收](ACCEPTANCE.md)继续真实采集；历史方案纠正见 [硬件核查](HARDWARE_AUDIT.md)。
 
-This is a wiring design checked against primary sources, not a physical validation result. Complete the communication/LED stages before adding sensors and loads.
+The powered stage-1 link and stage-2 labelled TEST/LCD-to-LED operation were checked; real sensors, external loads and physical power removal remain unverified. See the [session record](HARDWARE_SESSION_2026-11-17.md) and [electrical limits](UART_ELECTRICAL.md).
 
 ## 固定双板方案 / Selected two-board link
 
@@ -18,11 +18,11 @@ STM32 PB6/PB7 ---> SHT3x-DIS + BH1750
 STM32 PB0/PB1 ---> two MOSFET driver inputs ---> 5V light / 5V fan
 ```
 
-**只实现 CH340G USB 转 3.3V TTL UART 这一种。** 固定单口 `VID:PID = 1A86:7523`、接口 0；不把 CP210x、FT232、PL2303 或定制 VID/PID 当成兼容设备。Korvo 使用 Espressif 的 `usb_host_ch34x_vcp` 驱动，通过 `cdc_acm_host` 收发 UART 字节。USB 插入/枚举成功并不代表 STM32 已握手；协议心跳仍须正常。
+**通信只实现 CH340G USB-UART 这一种，常规选型推荐已明确为 3.3V TTL 的模块。** 固定单口 `VID:PID = 1A86:7523`、接口 0；不把 CP210x、FT232、PL2303 或定制 VID/PID 当成兼容设备。Korvo 使用 Espressif 的 `usb_host_ch34x_vcp` 驱动，通过 `cdc_acm_host` 收发 UART 字节。USB 插入/枚举成功并不代表 STM32 已握手；协议心跳仍须正常。本次 PA10 FT 输入、两侧持续供电的受控例外见 [UART 电气边界](UART_ELECTRICAL.md)。
 
-The only implemented transport is a single-port CH340G USB-to-UART adapter with **3.3V TTL logic**, default VID/PID 1A86:7523, interface 0. Other bridge families need different drivers and are outside this build.
+The only implemented transport is a single-port CH340G USB-to-UART adapter, default VID/PID 1A86:7523, interface 0. **Documented 3.3V TTL logic is recommended for general selection.** The specific continuously powered PA10 FT bench case is bounded separately in [UART electrical notes](UART_ELECTRICAL.md). Other bridge families need different drivers and are outside this build.
 
-**CH340G 模块的电平必须单独核对。** 芯片支持 5V/3.3V 工作不代表成品模块的 UART 一定是 3.3V；有些模块的 3.3V/5V 跳帽只选择 VCC 输出。确认 TXD 空闲高电平约为 3.3V，并确认模块 RXD 能识别 STM32 的 3.3V 输出，再接 PA9/PA10；否则使用适合 UART 的电平转换。不要仅移动跳帽或根据外观认定兼容，也不要直接给未知模块的 3V3 引脚反向供电。VCC、DTR、RTS 均不接 STM32。
+**CH340G 模块的电平必须单独核对。** 芯片支持 5V/3.3V 工作不代表成品模块的 UART 一定是 3.3V；有些模块的 3.3V/5V 跳帽只选择 VCC 输出。一般接线应依据模块电路或测量确认 TXD 和 RXD 兼容性，必要时使用适合 UART 的电平转换。本次没有测得模块实际信号电压，而是依据 PA10 的 FT 数字输入条件和 CH340G 输入门限做有界联调；不能推广到任意 3.3V GPIO。具体供电、配置及结束操作限制见 [UART_ELECTRICAL](UART_ELECTRICAL.md)。不要仅移动跳帽或根据外观认定兼容，也不要直接给未知模块的 3V3 引脚反向供电。VCC、DTR、RTS 均不接 STM32。
 
 驱动固定为 `espressif/usb_host_ch34x_vcp ==2.2.1`，包含 DTR/RTS 极性修正。`main/home_usb.c` 使用 `ch34x_vcp_open(CH340_PID_1, 0, ...)`；该发布版的 `CH340_PID` 是 `0x7522`，`CH340_PID_1` 才是本工程选择的 `0x7523`。不自动探测 CH341 或定制身份。
 
@@ -58,7 +58,7 @@ The host port has a hardware current limiter. The BSP power arguments are unused
 | --- | --- | --- |
 | 1 | ESP32-S31-Korvo-1 V1.1 | 原配 LCD/触摸；可选 FAT microSD |
 | 1 | STM32F103C8T6 学习板 | 引出 PA9/10、PB0/1/6/7、PA13/14、3V3/GND；64KB Flash、20KB SRAM |
-| 1 | 单口 CH340G USB-UART | 3.3V TTL；1A86:7523；带 TXD/RXD/GND 排针；不买 RS232 电平模块 |
+| 1 | 单口 CH340G USB-UART | 推荐有资料/测量依据的 3.3V TTL；1A86:7523；带 TXD/RXD/GND 排针；不买 RS232 电平模块；本次受控例外见 [电气边界](UART_ELECTRICAL.md) |
 | 1 | ST-Link + 对应杜邦线 | 用 SWD 烧录；目标电压检测/供电脚必须分清 |
 | 1 | SHT30/31/35-**DIS** 模块 | 3.3V 工作、I2C；优先 SHT31-DIS；默认 0x44 |
 | 1 | BH1750 模块 | 3.3V 供电与 I2C 上拉；默认 0x23 |
@@ -87,12 +87,12 @@ The specified MOSFET module provides a clear solderless reference. Substitute mo
 | GND | VSS | 两传感器 GND | 共地 |
 | PB0 | 18 | 灯驱动 In（白线） | 3.3V 高有效 / Active high |
 | PB1 | 19 | 风扇驱动 In（白线） | 3.3V 高有效 / Active high |
-| PC13 | 2 | 只使用板上已有 LED 电路 | 默认低有效，**板型待确认** / Default active low, board-dependent |
+| PC13 | 2 | 只使用板上已有 LED 电路 | 本次低有效、2MHz 开漏，已观察亮灭；其他板型待核 / Confirmed for this board only |
 | PA13 / SWDIO | 34 | ST-Link SWDIO | SWD |
 | PA14 / SWCLK | 37 | ST-Link SWCLK | SWD |
 | NRST（建议接） | 7 | ST-Link NRST | 复位 / Reset |
 
-CH340G 的 **VCC/5V/3V3/DTR/RTS 不接 STM32**。模块由 Korvo USB-A 供电，UART 只接 TXD/RXD/GND；模块的“3.3V/5V 跳帽”有时只切换供电输出而非 UART 电平，应查模块说明或测 TXD 空闲高电平。不要把 RS232 的正负电压接 MCU。
+CH340G 的 **VCC/5V/3V3/DTR/RTS 不接 STM32**。模块由 Korvo USB-A 供电，UART 只接 TXD/RXD/GND；模块的“3.3V/5V 跳帽”有时只切换供电输出而非 UART 电平，应查模块说明或测 TXD 空闲高电平。本次受控联调不等于已测得 3.3V，也不包含单边掉电保护验收。不要把 RS232 的正负电压接 MCU。
 
 Connect only TXD, RXD and GND between bridge and STM32. A voltage selector may change a power output without changing UART logic; verify the specific adapter.
 
@@ -125,7 +125,7 @@ The red JST wire supplies the load and connects to the separate 5V supply. The w
 3. CH340G VCC 输出不接 STM32。风扇/灯使用独立 5V 电源；其负极、两驱动 GND、STM32 GND、CH340G GND 共地。Korvo 地经 USB 与模块相连。
 4. ST-Link 接 PA13/SWDIO、PA14/SWCLK、GND，建议接 NRST；真品探针的 VTref 接目标 3V3 用于电压检测。廉价探针标“3.3V”的脚可能是供电输出，应查说明。目标已独立供电时不再接另一个供电输出。
 5. BOOT0 保持 0，使用 SWD 下载。不要同时把模块插 PC 和 Korvo 两个 Host；要在 PC 上检查 CH340G 时先从 Korvo 拔下。
-6. 断电接线；确认电源和 GND 后再上电。第一次只接通信三线，后续按阶段加外设。记录负载电源电压、上电/复位默认关闭和实际动作。
+6. 常规新增接线先断电，确认电源和 GND 后再上电。对于本次尚无掉电隔离依据的受控 UART 联调，当前保持两侧供电；结束先取下 TXD/RXD，再关闭任一侧电源，暂不做物理 USB 拔插/单边掉电试验，见 [电气边界](UART_ELECTRICAL.md)。后续按阶段加外设，记录负载电源电压、上电/复位默认关闭和实际动作。
 
 Power the STM32 through a verified board input and flash it via SWD. Keep one intentional power source per rail. The bridge and load supply share the STM32 ground; do not join their positive rails. The learning-board power connector, regulator and LED circuit remain board-specific.
 
@@ -133,8 +133,8 @@ Power the STM32 through a verified board input and flash it via SWD. Keep one in
 
 | 信息 / Information | 影响 / Why it matters | 未确认时 / Until confirmed |
 | --- | --- | --- |
-| STM32 板型号或原理图，PA/PB/SWD 排针丝印、供电入口、PC13 LED 电路 | 正确接电、烧录及 LED 极性 / Power, SWD and LED polarity | 不指定未知插座；只按 MCU 信号设计；先不接外部负载 |
-| USB-UART 芯片及硬件 ID（Windows 设备管理器属性→详细信息→硬件 ID），UART 电平 | 驱动和 TX/RX 电平 / Driver and electrical levels | 只接受 CH340G 1A86:7523、3.3V TTL |
+| STM32 板型号或原理图、供电/保护和 LED 限流电路 | 本次 ST-Link 供电/SWD 和 PC13 低有效已功能验证；PCB 电路及电流仍未知 | 其他板型另核；先不接外部负载 |
+| USB-UART 芯片及硬件 ID（Windows 设备管理器属性→详细信息→硬件 ID），UART 电平及独立掉电保护 | 驱动、TX/RX 电平、掉电回灌 / Driver, electrical levels and backflow | 常规选型推荐已明确的 CH340G 1A86:7523、3.3V TTL；本次受控例外与未测项目见 [电气边界](UART_ELECTRICAL.md) |
 | 实际灯/风扇电压、额定/启动电流，驱动模块型号/端子定义 | 选电源与接线 / Load supply and driver limits | 按固定 5V 参考 BOM 准备，未知模块不接 |
 
 这些未知项不阻止协议、界面、控制逻辑和固件构建。它们影响实物接线/烧录，确认后才能把对应验收项填 PASS。

@@ -26,5 +26,21 @@
     "format": "8N1",
     "hardware_flow_control": false
   },
-  "hardware_validation": "NOT RUN"
+  "hardware_validation_at_checked_date": "NOT RUN",
+  "hardware_followup": {
+    "date": "2026-11-17",
+    "record": "HARDWARE_SESSION_2026-11-17.md",
+    "pass": [
+      "1A86:7523 opened on Korvo",
+      "powered stage 1 handshake/configuration",
+      "stage 2 TEST/LCD to LED",
+      "powered debug-pause link expiry/recovery"
+    ],
+    "not_run": [
+      "UART voltage measurement",
+      "power-off isolation",
+      "physical USB unplug",
+      "real sensors and external loads"
+    ]
+  }
 }
