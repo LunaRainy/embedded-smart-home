@@ -1,0 +1,46 @@
+{
+  "checked_date": "2026-11-16",
+  "project_baseline": "136d5fcd23eaa523436c884c3f50785aadffec4f",
+  "component": "espressif/usb_host_ch34x_vcp",
+  "version": "2.2.1",
+  "registry": "https://components.espressif.com/components/espressif/usb_host_ch34x_vcp/versions/2.2.1",
+  "source_commit": "1a7c5aa53c24f927cded80a9ea9a5f6a051dabcc",
+  "download_url": "https://components-file.espressif.com/components/espressif/usb_host_ch34x_vcp/2.2.1/download/8113aff0-796b-4faa-a954-3cb6edc87368.zip",
+  "archive_bytes": 9508,
+  "archive_sha256": "2034457ed9aceb430ce0f64e38dda5338e591eed08adb45ec45e7c43ce63320b",
+  "component_hash": "bf5e9c1c4e6e0a617cc268978b7ae4537d559e6c4b3bdae857dd05b703b4283c",
+  "registry_component_hash_matches_extracted_package": true,
+  "reviewed_files": {
+    "include/usb/vcp_ch34x.h": "34681905258377420718457856e718050e323137139ca8cf930bac53b1431690",
+    "usb_host_ch34x_vcp.c": "dd474652b8584d7ef82aa6354bd10d74860b97079408d33a3df4ffaa65b669d8",
+    "idf_component.yml": "e59ddc9a8b9892d21be5ba246ad58e94516ee1815fe17e8ba649960a3fdbb584",
+    "CHANGELOG.md": "a41fdf1086fa408872aabd75ea086ceb55085c3149f491c339e1dd62d6409c98",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  "selected_usb": {
+    "vid": "0x1A86",
+    "pid": "0x7523",
+    "pid_symbol": "CH340_PID_1",
+    "interface": 0,
+    "baud": 115200,
+    "format": "8N1",
+    "hardware_flow_control": false
+  },
+  "hardware_validation_at_checked_date": "NOT RUN",
+  "hardware_followup": {
+    "date": "2026-11-17",
+    "record": "HARDWARE_SESSION_2026-11-17.md",
+    "pass": [
+      "1A86:7523 opened on Korvo",
+      "powered stage 1 handshake/configuration",
+      "stage 2 TEST/LCD to LED",
+      "powered debug-pause link expiry/recovery"
+    ],
+    "not_run": [
+      "UART voltage measurement",
+      "power-off isolation",
+      "physical USB unplug",
+      "real sensors and external loads"
+    ]
+  }
+}

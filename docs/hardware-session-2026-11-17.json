@@ -1,0 +1,184 @@
+{
+  "date": "2026-11-17",
+  "record": "HARDWARE_SESSION_2026-11-17.md",
+  "esp_firmware_commit": "f5c1de00c325c17576c6d337ff091e287a0f98cb",
+  "stm32_firmware_commit": "282c04311075162d36c063db6d00f1ff8862a28f",
+  "stm32_stage": 2,
+  "stm32_build": {
+    "source_commit": "282c04311075162d36c063db6d00f1ff8862a28f",
+    "stage": 2,
+    "led_candidate": {
+      "port": "C",
+      "pin": 13,
+      "active_low": true,
+      "mode": "2MHz open-drain; physical LED not yet confirmed"
+    },
+    "flash_used": 5648,
+    "static_ram_used": 2576,
+    "files": [
+      {
+        "file": "home_stm32.elf",
+        "sha256": "9a98bfb4438cacd7ce68badc1c5ccaed9e13d6febbd9f960570133ff1bf975ae"
+      },
+      {
+        "file": "home_stm32.bin",
+        "sha256": "1e44fa67a52edc087d381157c43f6140466853e458e179ca5c925680a9049de7"
+      },
+      {
+        "file": "home_stm32.hex",
+        "sha256": "e60ac47ee861323b8cb9f58fb4eea9f763a67a8e27f970c26a7c8c3a475f65fe"
+      },
+      {
+        "file": "home_stm32.map",
+        "sha256": "2668d7a8806d8505976f3b1b0c75fc0ce8f438bde31b6fa7f09713b64abeeb3d"
+      },
+      {
+        "file": "CMakeCache.txt",
+        "sha256": "185c2ac8e7651197f5c06292405c2e6a2410130791270df15b1d9d3b42195e7d"
+      }
+    ]
+  },
+  "source_ci": {
+    "run_id": 44081668296,
+    "url": "https://github.com/xuan511/embedded-smart-home/actions/runs/44081668296",
+    "conclusion": "success",
+    "jobs": [
+      "stm32",
+      "firmware (simulation)",
+      "firmware (external)",
+      "firmware (default)",
+      "host",
+      "firmware (network)"
+    ]
+  },
+  "status": {
+    "code_complete": true,
+    "stm32_local_build": "PASS stages 1-4",
+    "esp_build": "PASS CI, local complete SDK NOT READY",
+    "host_tests": "PASS exact-source CI",
+    "hardware": "PARTIAL: powered stages 1/2; no real sensors or loads"
+  },
+  "physical_observations": {
+    "source": "user confirmation in active hardware session",
+    "LCD": "TEST stage 2 30C/55RH/50lux correct",
+    "LED": "LCD Light toggle caused visible ON then OFF",
+    "LED_config": "PC13 active low, 2MHz open drain; LED resistor/current not measured"
+  },
+  "protocol_checks": {
+    "results": [
+      "labelled TEST sample, stage 2 and online/synced/fresh status: PASS",
+      "light on request acknowledged with matching STM32 report: PASS",
+      "light off request acknowledged with matching STM32 report: PASS",
+      "stage 2 fan request rejected as unsupported, outputs OFF: PASS"
+    ],
+    "physical_LED": "User separately confirmed LCD toggles produce visible on/off",
+    "sensor_source": "TEST constants, not environmental measurements"
+  },
+  "expiry_checks": {
+    "results": [
+      "Korvo marked old TEST readings faulty/stale and outputs unknown during powered target pause: PASS",
+      "Target resumed and fresh handshake/config synchronization recovered: PASS"
+    ],
+    "method": "10-second debug halt, both supplies kept on",
+    "physical_USB_unplug": "NOT RUN",
+    "manual_load_timeout": "NOT RUN"
+  },
+  "initial_test_expectation_failure": "Console Last values are retained diagnostics, not --; original failed assertion log retained. Corrected checks inspect stale/fault/source/outputs_known; product code unchanged.",
+  "power_boundary": "UART voltage was not measured; both endpoints held powered; PA10 FT input condition reviewed against ST/WCH sources",
+  "reconnect_clarification": "After PC sleep user replugged ST-Link-to-PC and Korvo-to-PC; this is not an isolated CH340 USB hotplug test.",
+  "not_tested": [
+    "physical USB unplug",
+    "one-side power loss and backfeed isolation",
+    "real sensors",
+    "external lamp/fan",
+    "manual output timeout",
+    "SD/network/phone",
+    "long soak"
+  ],
+  "final_state": {
+    "mode": "MANUAL",
+    "light": 0,
+    "fan": 0,
+    "fan_thresholds_C": [
+      28,
+      26
+    ],
+    "light_thresholds_lux": [
+      100,
+      200
+    ]
+  },
+  "raw_evidence_storage": "private local outputs/stm32-hardware-2026-11-17, not uploaded; hashes identify files, not independent certification",
+  "evidence": [
+    {
+      "file": "stage2-build.json",
+      "bytes": 962,
+      "sha256": "dc8349a4b44b004502f64238e3fdbada44c69c08eb7698989294b15a128d42c7"
+    },
+    {
+      "file": "stage2-flash-verify.log",
+      "bytes": 1010,
+      "sha256": "c0c7d22ad327fea3a5d955b581af257985cac93f5aa79a6593b6508adcf8de67"
+    },
+    {
+      "file": "stage2-initial-status.log",
+      "bytes": 397,
+      "sha256": "4a5cdd67df29d0d293ccc4733d1d6e23ee3c45127cab6191848fc1517f98a39c"
+    },
+    {
+      "file": "stage2-baseline-off.log",
+      "bytes": 652,
+      "sha256": "201449d0abe35b92175943308a9efbfa88210bbf3bee8a06e649f9a283806616"
+    },
+    {
+      "file": "stage2-touch-observation.log",
+      "bytes": 4562,
+      "sha256": "8096e1cc13678f71c31ced453ef028f4ca567b39e03f89279fe507ed7abab18b"
+    },
+    {
+      "file": "stage2-protocol-check.log",
+      "bytes": 2142,
+      "sha256": "d1514b29c7937d7737f3c7f4289318ea7ec8b4857b397e00d29c7a9d80f2ce62"
+    },
+    {
+      "file": "stage2-protocol-results.json",
+      "bytes": 466,
+      "sha256": "2255f9d04ee9e1ec4109ba4119357cd75c3e90964b422e8b70191219e3d4c8d8"
+    },
+    {
+      "file": "stage2-timeout-recovery.log",
+      "bytes": 1398,
+      "sha256": "9322327f39807e8cd0a9422af722231b6b36d7e52017c8742d9994633f014b36"
+    },
+    {
+      "file": "stage2-timeout-results.json",
+      "bytes": 346,
+      "sha256": "1388c9fb5c95f18c42bd3304348d6ebf60a8243971ac33bf4ce12ba37498a26f"
+    },
+    {
+      "file": "stage2-timeout-debug-pause.log",
+      "bytes": 746,
+      "sha256": "b7483677ee36f3d59691ddb71b4fd5f995ed512b9f778e53d14e7c15669270ad"
+    },
+    {
+      "file": "initial-expectation-stage2-timeout-recovery.log",
+      "bytes": 904,
+      "sha256": "9474fa9068bbd50d3131c6032e3f7f7505e7a7a53d3e0a069f8abecc91232c3d"
+    },
+    {
+      "file": "stage1-protocol-check.log",
+      "bytes": 2095,
+      "sha256": "3fc27716268854a2eab94921ae856ef67400cbbf128b62d4b9feebdaf70abfab"
+    },
+    {
+      "file": "stage1-timeout-recovery.log",
+      "bytes": 1378,
+      "sha256": "893af9031897e967f39ae55dc4ef3e1561a71671d37b1ba015775ec369207927"
+    },
+    {
+      "file": "user-usb-replug-current-state.log",
+      "bytes": 1297,
+      "sha256": "27b5e4599685d2c92e851232415e45c81ee8c0655fe9c35a68e9f3a632459185"
+    }
+  ]
+}
