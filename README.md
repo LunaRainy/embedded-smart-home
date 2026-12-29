@@ -2,6 +2,8 @@
 
 [English](README.en.md) | 中文
 
+**v0.4.0 · 2026-12-29**　[传感器选型、接线、中文面板与验收](docs/SENSORS.md) · [构建与实测边界](docs/VALIDATION.md)。SHT30 + BH1750 共用 PB6/PB7。阶段 2 保留固定测试数据，阶段 3 使用真实采集驱动并只控制板载灯。中文面板提供 24 秒趋势、阈值和诊断。电脑离线预览使用模拟输入。
+
 已取得本次固件、希望自己重复烧录时，先看 [Windows 独立烧录教程](docs/FLASH_WINDOWS.zh-CN.md)：实际使用 esptool 和 OpenOCD/ST-Link，附成功标志与串口验收。
 
 **零基础先读：[从这里开始的行动清单](docs/START_HERE.zh-CN.md)，再按当前关口查 [14 章完整教程](docs/BEGINNER_GUIDE.zh-CN.md)。** 从认识接口、打开 PowerShell、安装、编译、分别烧录到逐步接线、MQTT 和手机预览，每阶段都有成功门槛与排错。[文档导航](docs/README.md)提供阅读顺序，[官方手册对应表](docs/OFFICIAL_REFERENCE.md)说明器件事实出处，[开源项目对照](docs/OPEN_SOURCE_REFERENCES.md)记录参考代码与许可证，[毕设实施与实验记录](docs/PROJECT_GUIDE.zh-CN.md)用于准备演示和保留真实结果。

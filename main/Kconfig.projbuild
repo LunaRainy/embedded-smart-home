@@ -1,6 +1,7 @@
 menu "Smart Home"
     config HOME_UI
         bool "Enable LCD and GT1151 touch home page"
+        select LV_FONT_MONTSERRAT_36
         default y
     config HOME_SIMULATION
         bool "Explicit OFFLINE simulation (never used as USB fallback)"

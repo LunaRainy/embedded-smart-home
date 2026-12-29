@@ -156,8 +156,17 @@ static void controller_task(void *arg)
                 }
                 got = home_usb_poll(&message, &attached, &received_ms);
             }
+            // Disconnect can also arrive while draining the receive queue.
+            if (!attached && was_attached) {
+                home_remote_detach(&remote);
+                was_attached = false;
+            }
             now = home_now_ms();
             if (home_remote_poll(&remote, (uint32_t)now, &message)) home_usb_send(&message);
+            if (!user_seq && result == HOME_RESULT_PENDING && remote.synced) {
+                result = HOME_RESULT_ACK;
+                snprintf(notice, sizeof(notice), "STM32 confirmed RAM thresholds");
+            }
             if (user_seq && (!remote.attached || remote.session != user_session)) {
                 snprintf(notice, sizeof(notice), "Request timed out/disconnected; result UNKNOWN; not replayed");
                 user_seq = 0;
@@ -165,7 +174,12 @@ static void controller_task(void *arg)
             }
         }
         home_request_t r;
-        if (xQueueReceive(requests, &r, pdMS_TO_TICKS(20)) == pdTRUE) {
+        // Do not reject a touch just because the periodic PING won this tick.
+        // Leave the request in the queue while that heartbeat is in flight.
+        // After a timeout poll() starts an unsynced session, so SET is rejected.
+        if (remote.pending && remote.pending_type == HL_PING) {
+            vTaskDelay(pdMS_TO_TICKS(5));
+        } else if (xQueueReceive(requests, &r, pdMS_TO_TICKS(20)) == pdTRUE) {
             // Preserve the owner of an in-flight operation; never silently replace
             // its correlation ID with another phone/LCD/console request.
             if (user_seq) {
@@ -184,7 +198,8 @@ static void controller_task(void *arg)
                     if (err == ESP_OK) {
                         home_remote_config(&remote, &r.config);
                         sim_state.config = r.config;
-                        result = r.persist ? HOME_RESULT_SAVED : HOME_RESULT_PENDING;
+                        result = r.persist ? HOME_RESULT_SAVED :
+                                 CONFIG_HOME_SIMULATION ? HOME_RESULT_SIMULATED : HOME_RESULT_PENDING;
                         snprintf(notice, sizeof(notice), "Thresholds %s; inspect Config SYNCED for STM32 copy",
                             r.persist ? "saved to NVS" : "changed in RAM (home save persists)");
                     } else {
@@ -253,6 +268,7 @@ static void controller_task(void *arg)
             view.state = sim_state;
             view.synced = true;
             view.stale = false;
+            view.sample_age_ms = (uint32_t)(now - sim.timestamp_ms);
         } else {
             home_remote_view(&remote, (uint32_t)now, &view.state, &view.online, &view.stale);
             view.synced = remote.synced;
@@ -316,8 +332,8 @@ static int command(int argc, char **argv)
     home_request_t r = {0};
     if (argc == 2 && strcmp(argv[1], "status") == 0) {
         printf("%s stage=%d online=%d synced=%d stale=%d pending=%d | %s uptime=%" PRIu64 "ms rejected=%" PRIu32 "\n",
-            v.simulated ? "SIMULATION" : (v.source == 1 ? "STM32 TEST DATA" : "STM32 REAL/WAIT"),
-            v.stage, v.online, v.synced, v.stale, v.pending, v.state.automatic ? "AUTO" : "MANUAL",
+            v.simulated ? "SIMULATION" : (v.source == 1 ? "STM32 TEST DATA" : v.source == 2 ? "STM32 SENSORS" : "STM32 WAIT"),
+            v.stage, v.online, v.synced, v.stale, v.pending, !v.simulated && !v.outputs_known ? "UNKNOWN" : v.state.automatic ? "AUTO" : "MANUAL",
             v.uptime_ms, v.rejected_requests);
         printf("Last T=%.2f C RH=%.2f %% lux=%.2f | faults(T/H/L)=%d/%d/%d age=%" PRIu32 "ms source=%d\n",
             v.state.sample.temperature_c, v.state.sample.humidity_pct, v.state.sample.illuminance_lux,

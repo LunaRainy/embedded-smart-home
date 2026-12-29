@@ -94,16 +94,24 @@ void home_remote_receive_at(home_remote_t *r, const hl_message_t *m,
     // A stalled consumer must not make buffered old traffic fresh again.
     if ((uint32_t)(processed_ms - received_ms) >= 3000u) return;
     if (m->type == HL_READY) {
-        // Repeated READY cannot cancel a CONFIG in flight.
-        if (!r->ready) {
-            r->ready = true;
-            r->config_dirty = true;
-        }
+        // READY belongs only to handshake. A replay cannot renew link health.
+        if (r->ready) return;
+        r->ready = true;
+        r->config_dirty = true;
         r->stage = (int)m->v[1];
         r->last_rx = received_ms;
         return;
     }
     if (m->type != HL_STATUS || !r->ready) return;
+    // A delayed duplicate ACK must not overwrite a newer periodic reading.
+    if (m->v[1] && (!r->pending || m->v[1] != r->pending_seq ||
+                    (uint32_t)(processed_ms - r->sent_at) >= 1500u ||
+                    (uint32_t)(received_ms - r->sent_at) >= 1500u)) return;
+    // Startup can report no sample. Never relabel test data as sensor data.
+    const int expected = r->stage >= 3 ? 2 : (r->stage == 2 ? 1 : 0);
+    if (m->v[3] ? m->v[3] != expected : m->v[10] != 0) return;
+    if (r->stage < 4 && m->v[6]) return;
+    if (r->stage == 1 && m->v[5]) return;
     r->last_rx = received_ms;
     r->have_status = true;
     r->source = (int)m->v[3];
@@ -122,9 +130,7 @@ void home_remote_receive_at(home_remote_t *r, const hl_message_t *m,
     home_accept_sample(&r->reported, &p);
     r->sample_age = (uint32_t)m->v[11];
     r->sample_received = received_ms;
-    // An ACK processed after the deadline cannot cancel the timeout/reconnect.
-    if (r->pending && m->v[1] == r->pending_seq &&
-        (uint32_t)(processed_ms - r->sent_at) < 1500u) {
+    if (m->v[1]) {
         r->last_result = (int)m->v[2];
         r->timed_out = false;
         if (r->pending_type == HL_CONFIG && r->last_result == 0) {

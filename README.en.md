@@ -1,5 +1,7 @@
 # embedded-smart-home
 
+**v0.4.0** · [Sensor wiring and acceptance (Chinese)](docs/SENSORS.md). Stage 3 polls SHT30 and BH1750 without waiting in a conversion delay loop. The Chinese LVGL display adds 24-second trends, threshold editing and link diagnostics. The offline Windows preview uses simulated inputs. Physical stage-3 acceptance is pending.
+
 English | [中文](README.md)
 
 To reflash the verified stage-2 binaries independently, see the [Windows flashing guide](docs/FLASH_WINDOWS.zh-CN.md): the actual esptool and OpenOCD/ST-Link tools, verification markers and serial acceptance steps.

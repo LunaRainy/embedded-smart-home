@@ -21,6 +21,13 @@ def valid_state():
 
 
 class LiveCheckTests(unittest.TestCase):
+    def test_stage3_must_be_explicit_and_fan_disabled(self):
+        state = dict(valid_state(), stage=3, fan_on=False)
+        self.assertIn("stage", live.validate_state(state))
+        self.assertEqual(live.validate_state(state, stage=3), [])
+        self.assertIn("stage3_fan", live.validate_state(dict(state, fan_on=True), stage=3))
+        self.assertIn("source", live.validate_state(dict(state, source="test"), stage=3))
+
     def test_valid_without_mqtt_and_explicit_mqtt_requirement(self):
         self.assertEqual(live.validate_state(valid_state()), [])
         self.assertEqual(live.validate_state(valid_state(), True), ["mqtt"])

@@ -33,12 +33,12 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
-def validate_state(state, require_mqtt=False, transport_ms=0):
+def validate_state(state, require_mqtt=False, transport_ms=0, stage=4):
     """Evaluate reports only, not sensor accuracy or physical actuator behavior."""
     if not isinstance(state, dict):
         return ["not_an_object"]
     reasons = []
-    for key, expected in (("schema", 1), ("stage", 4)):
+    for key, expected in (("schema", 1), ("stage", stage)):
         if type(state.get(key)) is not int or state[key] != expected:
             reasons.append(key)
     for key in ("online", "synced", "outputs_known", "wifi"):
@@ -53,6 +53,8 @@ def validate_state(state, require_mqtt=False, transport_ms=0):
         reasons.append("mode")
     if any(type(state.get(k)) is not bool for k in ("light_on", "fan_on")):
         reasons.append("output_types")
+    if stage == 3 and state.get("fan_on") is not False:
+        reasons.append("stage3_fan")
     limits = {"temperature_c": (-40, 125), "humidity_pct": (0, 100), "illuminance_lux": (0, 100000)}
     for key, (low, high) in limits.items():
         number = state.get(key)
@@ -125,6 +127,8 @@ def read_state(ip, token, opener):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ip", type=lan_address, required=True)
+    parser.add_argument("--stage", type=int, choices=(3, 4), default=4,
+                        help="Require real sensors with board LED (3) or external outputs (4, default)")
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--require-mqtt", action="store_true", help="Also require the reported MQTT connection")
@@ -145,7 +149,7 @@ def main():
             file.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
             file.flush()
         write({"event": "start", "utc": utc_now(), "device_ip": args.ip, "duration_seconds": args.seconds,
-               "require_mqtt": args.require_mqtt, "nominal_period_seconds": 1,
+               "stage": args.stage, "require_mqtt": args.require_mqtt, "nominal_period_seconds": 1,
                "validation_age_includes_http_elapsed": True})
         try:
             while time.monotonic() - start < args.seconds:
@@ -154,7 +158,7 @@ def main():
                 try:
                     state = read_state(args.ip, token, opener)
                     transport_ms = (time.monotonic() - request_start) * 1000
-                    record.update(state=state, reasons=validate_state(state, args.require_mqtt, transport_ms))
+                    record.update(state=state, reasons=validate_state(state, args.require_mqtt, transport_ms, args.stage))
                 except Exception as error:
                     record["reasons"] = [type(error).__name__]
                     if isinstance(error, urllib.error.HTTPError):

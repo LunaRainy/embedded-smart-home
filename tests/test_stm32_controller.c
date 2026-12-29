@@ -30,8 +30,11 @@ int main(void)
     set.v[3] = 0; // Same sequence cannot apply a different output command.
     assert(sc_receive(&c, &set, 4, &out) && c.state.light_on);
     set.v[1] = 4; assert(!sc_receive(&c, &set, 4, &out)); // Old command not replayed.
-    sc_tick(&c, 5003); assert(c.state.light_on);
-    sc_tick(&c, 5004); assert(!c.state.light_on && !c.state.fan_on);
+    assert(sc_receive(&c, &hello, 4000, &out));
+    set.v[1] = 5;
+    assert(sc_receive(&c, &set, 5002, &out) && c.state.light_on);
+    assert(c.last_contact_ms == 3); // Repeated HELLO/SET do not prolong a manual ON.
+    sc_tick(&c, 5003); assert(!c.state.light_on && !c.state.fan_on);
     hl_message_t ping = {.type=HL_PING,.v={17,6}};
     assert(sc_receive(&c, &ping, 5100, &out) && !c.state.light_on); // Ping does not restore outputs.
     hl_message_t mode = {.type=HL_MODE,.v={17,7,1}};
@@ -68,6 +71,12 @@ int main(void)
         sc_tick(&c, (uint64_t)session * 1000);
         assert(!c.state.light_on && !c.state.fan_on && !c.synced);
     }
+    // A ping arriving exactly at the deadline, before the next loop tick, cannot
+    // mask the timeout or recreate the last commanded state.
+    sc_init(&c, 3);
+    assert(sc_receive(&c, &hello, 0, &out) && sc_receive(&c, &config, 1, &out));
+    assert(sc_receive(&c, &set, 2, &out) && c.state.light_on);
+    assert(sc_receive(&c, &ping, 5002, &out) && !c.state.light_on);
     for (unsigned stage = 1; stage <= 3; ++stage) {
         sc_init(&c, stage); assert(sc_receive(&c, &hello, 0, &out) && out.v[1] == (int32_t)stage);
         assert(sc_receive(&c, &config, 1, &out));

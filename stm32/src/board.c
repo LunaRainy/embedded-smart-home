@@ -47,12 +47,6 @@ static void delay_us(uint16_t us)
 
 void SysTick_Handler(void) { ++milliseconds; }
 uint32_t board_millis(void) { return milliseconds; }
-void board_delay_ms(uint32_t ms)
-{
-    const uint32_t start = board_millis();
-    while ((uint32_t)(board_millis() - start) < ms) { __asm volatile ("nop"); }
-}
-
 void USART1_IRQHandler(void)
 {
     const uint32_t status = USART_SR;

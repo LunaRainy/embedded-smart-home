@@ -39,6 +39,15 @@ int main(void)
     ack=status(&r,tx.v[1]); ack.v[5]=0;
     home_remote_receive(&r,&ack,50);
     assert(!r.reported.light_on && !r.pending);
+    // A duplicate ACK, repeated READY or stage/source mismatch cannot refresh data.
+    ack.v[5] = 1;
+    home_remote_receive(&r,&ack,60);
+    home_remote_receive(&r,&ready,61);
+    ack = status(&r,0); ack.v[3] = 1;
+    home_remote_receive(&r,&ack,62);
+    ack.v[3] = 0;
+    home_remote_receive(&r,&ack,63);
+    assert(!r.reported.light_on && r.last_rx == 50);
     // Repeated fresh link messages with an old sensor sample must remain stale.
     ack=status(&r,0); ack.v[11]=5000;
     home_remote_receive(&r,&ack,100);

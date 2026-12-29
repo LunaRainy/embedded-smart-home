@@ -57,8 +57,8 @@ bool sc_receive(stm32_controller_t *c, const hl_message_t *m, uint64_t now, hl_m
             // Such HELLO traffic must never keep an old manual output energized.
             // Automatic control remains independent and keeps its valid local rules.
             if (!c->state.automatic) c->state.light_on = c->state.fan_on = false;
+            c->last_contact_ms = now;
         }
-        c->last_contact_ms = now;
         *out = (hl_message_t){.type = HL_READY, .v = {c->session, (int32_t)c->stage}};
         return true;
     }
@@ -67,7 +67,9 @@ bool sc_receive(stm32_controller_t *c, const hl_message_t *m, uint64_t now, hl_m
         return false;
     // Stop-and-wait sender increments sequence numbers. Old commands never replay.
     if (m->v[1] < c->last_seq) return false;
-    c->last_contact_ms = now;
+    // Expire manual outputs before a late heartbeat can refresh contact.
+    // Duplicate commands are acknowledged but never renew the manual timer.
+    sc_tick(c, now);
     if (m->v[1] == c->last_seq) {
         sc_status(c, now, m->v[1], c->last_result, out);
         return true;
@@ -86,6 +88,7 @@ bool sc_receive(stm32_controller_t *c, const hl_message_t *m, uint64_t now, hl_m
     else if (c->stage == 1 || (m->type == HL_SET && m->v[2] == 1 && c->stage < 4)) result = 3;
     else if (m->type == HL_MODE) c->state.automatic = m->v[2] != 0;
     else if (m->type == HL_SET) home_manual(&c->state, m->v[2] != 0, m->v[3] != 0);
+    if (result == 0) c->last_contact_ms = now;
     c->last_seq = m->v[1]; c->last_result = result;
     sc_status(c, now, m->v[1], result, out);
     return true;

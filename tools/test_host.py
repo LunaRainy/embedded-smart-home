@@ -21,6 +21,7 @@ if not compiler:
 # Discovered paths can contain spaces; an explicit CC may contain quoted arguments.
 compiler_command = shlex.split(compiler) if os.environ.get("CC") else [compiler]
 suites = {
+    "test_sensors": [core, link, remote, stm, "stm32/src/sensors.c", "tests/test_sensors.c"],
     "test_core": [core, "tests/test_core.c"],
     "test_link": [link, "tests/test_link.c"],
     "test_stm32_controller": [core, link, stm, "tests/test_stm32_controller.c"],

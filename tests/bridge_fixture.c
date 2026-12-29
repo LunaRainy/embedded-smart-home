@@ -38,7 +38,8 @@ static void update(void)
     }
     home_remote_view(&remote, now, &view.state, &view.online, &view.stale);
     view.uptime_ms = now; view.synced = remote.synced; view.pending = remote.pending;
-    view.source = remote.source; view.stage = remote.stage; view.outputs_known = view.online;
+    // Emulate a stage-4 wire frame internally, but never publish fixture values as hardware.
+    view.source = remote.source ? 1 : 0; view.stage = remote.stage; view.outputs_known = view.online;
     view.sample_age_ms = remote.sample_age + (uint32_t)(now - remote.sample_received);
 }
 int main(void)
@@ -50,9 +51,9 @@ int main(void)
         if (!strncmp(line, "@sample ", 8)) {
             home_sample_t s = {.temperature_valid = true, .humidity_valid = true, .light_valid = true, .timestamp_ms = now};
             assert(sscanf(line + 8, "%f %f %f", &s.temperature_c, &s.humidity_pct, &s.illuminance_lux) == 3);
-            sc_sample(&stm, &s, 1); // Always TEST source, even though this exercises stage-4 rules.
+            sc_sample(&stm, &s, 2); // Stage 4 requires source 2 on the wire.
         } else if (!strncmp(line, "@fault", 6)) {
-            home_sample_t s = {.timestamp_ms = now}; sc_sample(&stm, &s, 1);
+            home_sample_t s = {.timestamp_ms = now}; sc_sample(&stm, &s, 2);
         } else if (!strncmp(line, "@detach", 7)) {
             attached = false; home_remote_detach(&remote); now += 6000; sc_tick(&stm, now);
             assert(stm.state.automatic || (!stm.state.light_on && !stm.state.fan_on));
