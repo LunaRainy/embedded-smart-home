@@ -203,7 +203,9 @@ static void plot(lv_event_t *e)
 
 static void history(const float values[3], uint64_t second, bool reset)
 {
-    if (second == last_second && !reset) return;
+    // Reserve one slot per second. A conversion can finish after a second
+    // boundary; update that same slot immediately when the reading changes.
+    const bool advance = reset || second != last_second;
     uint64_t count = second - last_second;
     if (reset || count > POINTS) count = POINTS;
     last_second = second;
@@ -213,6 +215,11 @@ static void history(const float values[3], uint64_t second, bool reset)
         --count;
     }
     for (unsigned i = 0; i < 3; ++i) {
+        if (!advance) {
+            float *current = &metrics[i].history[(head + POINTS - 1) % POINTS];
+            if (*current == values[i] || (isnan(*current) && isnan(values[i]))) continue;
+            *current = values[i];
+        }
         float lo, hi;
         char text[48] = "等待有效数据";
         if (bounds(&metrics[i], &lo, &hi))

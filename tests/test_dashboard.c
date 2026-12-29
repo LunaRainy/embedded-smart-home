@@ -83,6 +83,23 @@ int main(void)
         dashboard_update(&v, &net);
     }
     capture("dashboard.raw");
+    // A new measurement between second ticks must update the actual plot pixels.
+    // Changing only light must leave the temperature and humidity plots intact.
+    uint16_t plots[37][800];
+    memcpy(plots, &frame[175], sizeof(plots));
+    float previous = v.state.sample.illuminance_lux;
+    v.state.sample.illuminance_lux = 2;
+    v.uptime_ms += 250;
+    dashboard_update(&v, &net);
+    lv_refr_now(NULL);
+    bool changed = false;
+    for (unsigned y = 0; y < 37; ++y) {
+        assert(!memcmp(plots[y], frame[175+y], 530 * sizeof(uint16_t)));
+        changed |= memcmp(plots[y]+551, frame[175+y]+551, 214 * sizeof(uint16_t)) != 0;
+    }
+    if (!changed) { fputs("FAIL: same-second light plot was not updated\n", stderr); return 2; }
+    v.state.sample.illuminance_lux = previous;
+    dashboard_update(&v, &net);
     tap(578, 34);
     dashboard_update(&v, &net);
     capture("details.raw");
